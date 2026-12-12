@@ -152,7 +152,7 @@
            <button class="ioc-pivot" data-pivot-page="asn" data-pivot-input="asn-input" data-pivot-btn="asn-lookup-btn" data-pivot-val="${esc(value)}">ASN</button>
            <button class="ioc-pivot" data-block-ip="${esc(value)}">Block</button>`,
       domain: `<button class="ioc-pivot" data-pivot-page="dns" data-pivot-input="dns-input" data-pivot-btn="dns-lookup-btn" data-pivot-val="${esc(value)}">DNS</button>
-               <button class="ioc-pivot" data-pivot-page="whois" data-pivot-input="whois-input" data-pivot-btn="whois-btn" data-pivot-val="${esc(value)}">WHOIS</button>`,
+               <button class="ioc-pivot" data-pivot-page="whois" data-pivot-input="whois-input" data-pivot-btn="whois-lookup-btn" data-pivot-val="${esc(value)}">WHOIS</button>`,
       hash: '',
     }[type] || '';
     return `<div class="intel-pivots">${internal}
@@ -203,8 +203,8 @@
           : '<div class="intel-noev">unavailable</div>')}
         ${card('Network', (asn?.data?.asns?.length ? kv('ASN', 'AS' + esc(String(asn.data.asns[0]))) : '') + kv('Prefix', esc(asn?.data?.prefix || '')) + kv('Reverse DNS', esc(rdns || '—')) || '<div class="intel-noev">unavailable</div>')}
         ${card('Exposure (InternetDB)', idb && !idb.__notFound
-          ? kv('Open ports', ports.length ? ports.map(p => `<span class="mono">${p}</span>`).join(' ') : 'none known')
-            + kv('CVEs', vulns.length ? vulns.slice(0, 6).map(c => `<a href="https://nvd.nist.gov/vuln/detail/${esc(c)}" target="_blank" rel="noopener">${esc(c)}</a>`).join(' ') + (vulns.length > 6 ? ` +${vulns.length - 6} more` : '') : 'none known')
+          ? kv('Open ports', ports.length ? ports.map(p => `<span class="mono">${esc(String(p))}</span>`).join(' ') : 'none known')
+            + kv('CVEs', vulns.length ? vulns.slice(0, 6).map(c => `<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c)}" target="_blank" rel="noopener">${esc(c)}</a>`).join(' ') + (vulns.length > 6 ? ` +${vulns.length - 6} more` : '') : 'none known')
             + kv('Tags', (idb.tags || []).map(esc).join(', ') || '—')
             + kv('Hostnames', (idb.hostnames || []).slice(0, 3).map(esc).join(', ') || '—')
           : '<div class="intel-noev">not in InternetDB (no known exposure)</div>')}

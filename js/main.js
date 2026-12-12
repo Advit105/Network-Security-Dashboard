@@ -1,5 +1,5 @@
 const pageTitles = {
-  dashboard:  { title: 'SOC Dashboard',      sub: 'SentinelX · Real-time Monitoring' },
+  dashboard:  { title: 'SOC Dashboard',      sub: 'SentinelX · Blocklist overview' },
   intel:      { title: 'Threat Intel',       sub: 'Unified enrichment / Exposure verdict' },
   logs:       { title: 'Log Analyzer',       sub: 'Raw parsing / Pattern matching' },
   ips:        { title: 'IP Lookup',          sub: 'Geo / ASN / Threat intel' },
@@ -8,7 +8,7 @@ const pageTitles = {
   cases:      { title: 'Investigation Cases', sub: 'Group indicators & notes · synced' },
   hash:       { title: 'Hash Intel',         sub: 'Local hashing / Reputation pivots' },
   password:   { title: 'Credential Exposure', sub: 'k-anonymous breach check (HIBP)' },
-  cve:        { title: 'CVE Live Feed',      sub: 'NVD / Real-time vulnerabilities' },
+  cve:        { title: 'CVE Live Feed',      sub: 'NVD / Latest published vulnerabilities' },
   ssl:        { title: 'SSL / TLS Inspector',sub: 'crt.sh / Certificate Transparency' },
   email:      { title: 'Email Security',     sub: 'SPF / DMARC / DKIM / DNSSEC' },
   abuseipdb:  { title: 'AbuseIPDB',          sub: 'IP Reputation / Threat intelligence' },
@@ -22,38 +22,49 @@ const pageTitles = {
 };
 
 // ── Navigation (SPA) ───────────────────────────────
-function navigateTo(pageId) {
+// Each view is a history entry, so Back/Forward, reloads and shared links
+// (app.html#intel) all land on the right page.
+const routeFromHash = () => {
+  const id = location.hash.slice(1);
+  return pageTitles[id] ? id : 'dashboard';
+};
+
+function navigateTo(pageId, { push = true } = {}) {
+  if (!pageTitles[pageId]) pageId = 'dashboard';
+  const info = pageTitles[pageId];
+
   // The visual swap (nav highlight, page show/hide, title) — wrapped in a
   // View Transition for a smooth cross-fade where the browser supports it.
   const apply = () => {
     document.querySelectorAll('.nav-item').forEach(el => {
-      el.classList.toggle('active', el.dataset.page === pageId);
+      const on = el.dataset.page === pageId;
+      el.classList.toggle('active', on);
+      if (on) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
     });
     document.querySelectorAll('.page').forEach(el => {
       el.classList.toggle('active', el.id === 'page-' + pageId);
     });
-    const info = pageTitles[pageId];
-    if (info) {
-      document.getElementById('page-title').textContent = info.title;
-      document.getElementById('page-sub').textContent = info.sub;
-    }
+    document.getElementById('page-title').textContent = info.title;
+    document.getElementById('page-sub').textContent = info.sub;
   };
+  document.title = `${info.title} · SentinelX`;
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (document.startViewTransition && !reduce) document.startViewTransition(apply);
-  else apply();
-
-  // Topbar title decrypts into place in dark mode — after the swap
-  const info = pageTitles[pageId];
-  if (info && html.getAttribute('data-theme') === 'dark') {
-    window.decodeText?.(document.getElementById('page-title'), 450);
+  // A hidden tab renders no frames, so a transition would hold the swap back.
+  if (document.startViewTransition && !reduce && !document.hidden) {
+    // A newer navigation skips this one's animation (the swap still runs);
+    // that rejection is expected, so keep it out of the console.
+    document.startViewTransition(apply).ready.catch(() => {});
   }
+  else apply();
 
   // Close mobile sidebar
   document.querySelector('.sidebar')?.classList.remove('sidebar-open');
 
-  // Keep the URL in sync so a reload (or shared link) reopens the same page
-  history.replaceState(null, '', pageId === 'dashboard' ? location.pathname : '#' + pageId);
+  if (push && routeFromHash() !== pageId) {
+    history.pushState(null, '', pageId === 'dashboard' ? location.pathname + location.search : '#' + pageId);
+  }
 
   if (pageId === 'blocklist' && typeof renderBlocklist === 'function') renderBlocklist();
 
@@ -61,11 +72,9 @@ function navigateTo(pageId) {
   requestAnimationFrame(() => window.checkTileReveals?.());
 }
 
-// Deep-link: open the page named in the URL hash (e.g. app.html#hash)
-document.addEventListener('DOMContentLoaded', () => {
-  const initial = location.hash.replace('#', '');
-  if (initial && pageTitles[initial]) navigateTo(initial);
-});
+// Deep link on load, and Back/Forward or a hand-edited hash afterwards.
+document.addEventListener('DOMContentLoaded', () => navigateTo(routeFromHash(), { push: false }));
+window.addEventListener('popstate', () => navigateTo(routeFromHash(), { push: false }));
 
 document.querySelectorAll('.nav-item').forEach(item => {
   item.addEventListener('click', e => {
@@ -160,27 +169,6 @@ function updateClock() {
 }
 setInterval(updateClock, 1000);
 document.addEventListener('DOMContentLoaded', updateClock);
-
-// ── Session Uptime (real) ──────────────────────────
-let sessionStart = Date.now();
-
-function updateSessionUptime() {
-  const el = document.getElementById('dash-uptime');
-  if (!el) return;
-  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
-  const h = Math.floor(elapsed / 3600);
-  const m = Math.floor((elapsed % 3600) / 60);
-  const s = elapsed % 60;
-  if (h > 0) {
-    el.textContent = `${h}h ${m}m ${s}s`;
-  } else if (m > 0) {
-    el.textContent = `${m}m ${s}s`;
-  } else {
-    el.textContent = `${s}s`;
-  }
-}
-setInterval(updateSessionUptime, 1000);
-document.addEventListener('DOMContentLoaded', updateSessionUptime);
 
 // ── Keyboard Shortcuts ─────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -318,28 +306,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 
-// ── Decode effect — text resolves out of random glyphs ──
-window.decodeText = function (el, dur = 500) {
-  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const GLYPHS = '!<>-_\\/[]{}—=+*^?#$%&';
-  const target = el.dataset.decodeTarget || el.textContent;
-  el.dataset.decodeTarget = target;
-  const t0 = performance.now();
-  (function tick(t) {
-    // Guard: if the text was swapped mid-animation (fast nav), stop
-    if (el.dataset.decodeTarget !== target) return;
-    const p = Math.min(1, (t - t0) / dur);
-    const shown = Math.floor(p * target.length);
-    let s = target.slice(0, shown);
-    for (let i = shown; i < target.length; i++) {
-      s += target[i] === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-    }
-    el.textContent = s;
-    if (p < 1) requestAnimationFrame(tick);
-    else delete el.dataset.decodeTarget;
-  })(t0);
-};
-
 // ── Settings Page Logic ────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('settings-version')?.replaceChildren('2.1.0');
@@ -352,6 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('settings-clear-data')?.addEventListener('click', () => {
     if (confirm('Are you sure you want to delete all local data? This cannot be undone.')) {
       localStorage.clear();
+      sessionStorage.clear();   // includes the session-only Claude key
       location.reload();
     }
   });

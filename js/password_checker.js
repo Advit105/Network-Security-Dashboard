@@ -46,16 +46,20 @@ async function checkBreach(password) {
     const suffix = hashHex.slice(5);
 
     // Query HIBP API with k-anonymity (only sends first 5 chars)
-    const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+    // Add-Padding pads the reply with fake zero-count entries so its size
+    // does not hint at the prefix. A failed request must never read as "Safe".
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, { headers: { 'Add-Padding': 'true' } });
+    if (!res.ok) throw new Error(`HIBP returned ${res.status}`);
     const text = await res.text();
+    if (!/^[0-9A-F]{35}:\d+/m.test(text)) throw new Error('Unexpected HIBP response');
 
     // Check if our suffix appears in the results
     const lines = text.split('\n');
     let count = 0;
     for (const line of lines) {
       const [hashSuffix, c] = line.split(':');
-      if (hashSuffix.trim() === suffix) {
-        count = parseInt(c.trim(), 10);
+      if (hashSuffix.trim() === suffix && c) {
+        count = parseInt(c.trim(), 10) || 0;
         break;
       }
     }

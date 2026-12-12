@@ -463,6 +463,7 @@ body::after {
     gap: 16px;
     flex-shrink: 0;
 }
+.kpi-row-3 { grid-template-columns: repeat(3, 1fr); }
 
 .kpi-card {
     background: var(--bg-panel);
@@ -717,6 +718,7 @@ body::after {
     display: flex; flex-direction: column; gap: 12px;
     position: relative; overflow: hidden;
     box-shadow: var(--sh);
+    flex-shrink: 0;
 }
 .map-panel::before {
     content: ''; position: absolute; top: 0; left: 5%; right: 5%; height: 1px;

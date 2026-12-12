@@ -124,14 +124,14 @@ three surfaces:
   MITRE-tagged events.
 
 Enable it in **Settings → AI Assistant**: paste an `sk-ant-…` key and Save. The
-key is stored only in your browser (`localStorage`) and sent **directly to the
+key is kept only for the current tab (`sessionStorage`, cleared when it closes) and sent **directly to the
 Anthropic API** — never to a SentinelX server (there is none for this). Leave it
 unset and the AI buttons simply prompt for a key; everything else works
 unchanged.
 
 ## Installable app, offline & hardening
 
-- **PWA** — [manifest.json](manifest.json) + [sw.js](sw.js) make it installable (Chrome/Edge show an "Install app" button; iOS: Share → Add to Home Screen) and fast on repeat visits. The service worker caches the app shell for offline use but **never caches cross-origin/API responses**, so live data stays live.
+- **PWA** — [manifest.json](manifest.json) + [sw.js](sw.js) make it installable (Chrome/Edge show an "Install app" button; iOS: Share → Add to Home Screen). The service worker is network-first: online you always get the current files, and the last good copy is used only when offline. It **never caches cross-origin/API responses**, so live data stays live.
 - **Real-time sync** — a signed-in user's blocklist updates live across tabs and devices via a Firestore `onSnapshot` listener.
 - **Content-Security-Policy** — a strict CSP ships in the `<head>` of both pages (no `unsafe-inline` for scripts). All UI actions use delegated listeners + `data-*` attributes instead of inline `onclick`.
   - *Self-hosting the FastAPI backend?* The CSP allows `http://localhost:8000` for local dev. If your backend runs on a different origin, add it to the `connect-src` directive in [app.html](app.html).

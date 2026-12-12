@@ -177,7 +177,8 @@ async function lookupExposure(ip) {
         ? ports.map(p => {
             const name = KNOWN_PORTS[p];
             const risky = [23, 3389, 445, 5900, 6379, 27017, 9200, 3306, 5432, 1433].includes(p);
-            return `<span class="port-tag${risky ? ' risky' : ''}" title="${name || 'port ' + p}">${p}${name ? ' · ' + name : ''}</span>`;
+            const label = escHtml(String(p));
+            return `<span class="port-tag${risky ? ' risky' : ''}" title="${escHtml(name || 'port ' + p)}">${label}${name ? ' · ' + escHtml(name) : ''}</span>`;
         }).join('')
         : '<span class="exposure-none">none</span>';
     html += '</div></div>';
@@ -186,7 +187,7 @@ async function lookupExposure(ip) {
     html += '<div class="exposure-block"><span class="exposure-label">Known Vulnerabilities</span><div class="exposure-tags">';
     html += vulns.length
         ? vulns.slice(0, 20).map(v =>
-            `<a class="cve-tag" href="https://nvd.nist.gov/vuln/detail/${v}" target="_blank" rel="noopener">${v}</a>`
+            `<a class="cve-tag" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v)}" target="_blank" rel="noopener">${escHtml(v)}</a>`
           ).join('') + (vulns.length > 20 ? `<span class="exposure-none">+${vulns.length - 20} more</span>` : '')
         : '<span class="exposure-none">none reported</span>';
     html += '</div></div>';
@@ -235,10 +236,6 @@ async function detectMyIP() {
         btn.textContent = 'My IP';
         btn.disabled = false;
 
-        // Update dashboard stat if visible
-        const dashEl = document.getElementById('dash-myip');
-        if (dashEl) dashEl.textContent = data.ip;
-
         lookupIP(data.ip);
     } catch {
         btn.textContent = 'My IP';
@@ -271,12 +268,4 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Auto-detect IP on dashboard load for the stat
-    fetch('https://api.ipify.org?format=json')
-        .then(r => r.json())
-        .then(d => {
-            const el = document.getElementById('dash-myip');
-            if (el) el.textContent = d.ip;
-        })
-        .catch(() => {});
 });

@@ -113,7 +113,7 @@
         <div class="finding-body">
           <span class="finding-title">${r.title}</span>
           <span class="finding-detail">${r.detail}</span>
-          ${r.record ? `<code class="finding-record">${r.record.replace(/</g, '&lt;')}</code>` : ''}
+          ${r.record ? `<code class="finding-record">${escHtml(r.record)}</code>` : ''}
         </div>
       </div>
     `).join('');

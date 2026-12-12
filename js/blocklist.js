@@ -2,9 +2,16 @@
 const STORAGE_KEY = 'sentinelx_blocklist';
 
 // ── Load / Save ────────────────────────────────────
+// Severity is interpolated into class names by every renderer, and it can
+// arrive from localStorage, Firestore or the backend, so it is clamped to
+// the known enum here, where all readers pass through.
+const SEVERITIES = ['danger', 'warn', 'info'];
 function loadBlocklist() {
     try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(list)
+            ? list.map(e => ({ ...e, severity: SEVERITIES.includes(e?.severity) ? e.severity : 'info' }))
+            : [];
     } catch {
         return [];
     }

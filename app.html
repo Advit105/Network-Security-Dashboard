@@ -6,9 +6,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' http://localhost:8000 https://*.googleapis.com https://*.firebaseapp.com https://www.google.com https://ipwho.is https://dns.google https://internetdb.shodan.io https://crt.sh https://api.pwnedpasswords.com https://api.ipify.org https://api.first.org https://nvd.nist.gov https://services.nvd.nist.gov https://onionoo.torproject.org https://rdap.org https://stat.ripe.net https://www.abuseipdb.com https://api.anthropic.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SentinelX — SOC Security Dashboard</title>
-    <meta name="description" content="Real-time security operations center dashboard with threat monitoring, IP lookup, DNS analysis, and cryptographic tools." />
+    <meta name="description" content="Security operations dashboard: threat-intel enrichment, log analysis, IP and DNS lookups, and investigation cases." />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' stroke='%234589ff' stroke-width='1.75' fill='rgba(69,137,255,0.12)' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 12l2 2 4-4' stroke='%234589ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="css/style.css?v=20260804" />
+    <link rel="stylesheet" href="css/style.css?v=20261212" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0b0e14" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -269,7 +269,7 @@
             <header class="topbar">
                 <div class="topbar-left">
                     <h1 class="page-title" id="page-title">SOC Dashboard</h1>
-                    <span class="page-sub" id="page-sub">SentinelX · Real-time Monitoring</span>
+                    <span class="page-sub" id="page-sub">SentinelX · Blocklist overview</span>
                 </div>
                 <div class="topbar-right">
                     <button class="cmdk-hint" id="cmdk-hint" aria-label="Open command palette">
@@ -293,23 +293,13 @@
                         <span class="radar-blip"></span>
                     </div>
                     <div class="dash-hero-text">
-                        <h2 class="dash-hero-title">Security <span class="grad-text">Command Center</span></h2>
-                        <p class="dash-hero-sub">Live monitoring — your blocklist, global threat origins and NVD vulnerability intel. All data is real.</p>
-                    </div>
-                    <div class="dash-hero-chips">
-                        <div class="hero-chip">
-                            <span class="hero-chip-label">session uptime</span>
-                            <span class="hero-chip-val" id="dash-uptime">0s</span>
-                        </div>
-                        <div class="hero-chip">
-                            <span class="hero-chip-label">your ip</span>
-                            <span class="hero-chip-val" id="dash-myip">detecting…</span>
-                        </div>
+                        <h2 class="dash-hero-title">Security <span class="grad-text">Overview</span></h2>
+                        <p class="dash-hero-sub">Your blocklist, where its IPs are located, and the latest NVD vulnerabilities. Every number comes from data you added or fetched.</p>
                     </div>
                 </div>
 
-                <!-- Real-time stat tiles (blocklist-driven, only real data) -->
-                <div class="kpi-row" style="grid-template-columns: repeat(3,1fr)">
+                <!-- Stat tiles (blocklist-driven, only real data) -->
+                <div class="kpi-row kpi-row-3">
                     <div class="kpi-card green">
                         <span class="kpi-glyph"><svg width="38" height="38" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M4.93 4.93l14.14 14.14"/></svg></span>
                         <div class="kpi-label">Blocked IPs</div>
@@ -1160,7 +1150,7 @@
                         <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="typo-error-msg"></div>
                     </div>
                     <!-- Stats -->
-                    <div id="typo-stats-panel" class="kpi-row" style="display:none;grid-template-columns:repeat(3,1fr)">
+                    <div id="typo-stats-panel" class="kpi-row kpi-row-3" style="display:none">
                         <div class="kpi-card cyan" style="padding:12px 16px">
                             <div class="kpi-label" style="font-size:10px">Variants Tested</div>
                             <div class="kpi-value" id="typo-stat-total" style="font-size:26px">0</div>
@@ -1673,9 +1663,9 @@
                     <div class="panel">
                         <div class="panel-header"><h2 class="panel-title">AI Assistant (Claude)</h2></div>
                         <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">
-                            <div class="settings-info"><span class="settings-label">Claude API Key</span><span class="settings-desc">Bring your own key to enable AI case summaries. Stored only in this browser and sent directly to Anthropic — get one at <span class="mono">console.anthropic.com</span>. <span id="ai-key-status"><span style="color:var(--text-3)">No key set</span></span></span></div>
+                            <div class="settings-info"><span class="settings-label">Claude API Key</span><span class="settings-desc">Bring your own key to enable AI summaries, explanations and triage. Kept only for this tab (cleared when you close it) and sent directly to Anthropic. Any script running on this page could read it, so use a key with a low spend limit. Get one at <span class="mono">console.anthropic.com</span>. <span id="ai-key-status"><span style="color:var(--text-3)">No key set</span></span></span></div>
                             <div style="display:flex;gap:8px">
-                                <input type="password" id="ai-apikey" class="tool-input" placeholder="sk-ant-..." style="flex:1"/>
+                                <input type="password" id="ai-apikey" class="tool-input" placeholder="sk-ant-..." autocomplete="off" style="flex:1"/>
                                 <button class="panel-btn" id="ai-save-key" style="white-space:nowrap">Save Key</button>
                             </div>
                         </div>
@@ -1718,17 +1708,17 @@
     <script defer src="js/firebase-config.js?v=20260804"></script>
     <script type="module" src="js/gauth.js?v=20260804"></script>
     <script defer src="js/api.js?v=20260804"></script>
-    <script defer src="js/ai.js?v=20260806"></script>
-    <script defer src="js/main.js?v=20260804"></script>
+    <script defer src="js/ai.js?v=20261212"></script>
+    <script defer src="js/main.js?v=20261212c"></script>
     <script defer src="js/threat_origins.js?v=20260807"></script>
     <script defer src="js/log_parser.js?v=20260807"></script>
-    <script defer src="js/ip_lookup.js?v=20260804"></script>
+    <script defer src="js/ip_lookup.js?v=20261212"></script>
     <script defer src="js/dns_lookup.js?v=20260804"></script>
-    <script defer src="js/blocklist.js?v=20260807"></script>
+    <script defer src="js/blocklist.js?v=20261212"></script>
     <script defer src="js/cases.js?v=20260807"></script>
-    <script defer src="js/intel.js?v=20260807"></script>
+    <script defer src="js/intel.js?v=20261212"></script>
     <script defer src="js/hash_generator.js?v=20260804"></script>
-    <script defer src="js/password_checker.js?v=20260804"></script>
+    <script defer src="js/password_checker.js?v=20261212"></script>
     <script defer src="js/cve_feed.js?v=20260804"></script>
     <script defer src="js/ssl_inspector.js?v=20260804"></script>
     <script defer src="js/abuseipdb.js?v=20260804"></script>
@@ -1739,7 +1729,7 @@
     <script defer src="js/command_palette.js?v=20260804"></script>
     <script defer src="js/auth_ui.js?v=20260804"></script>
     <script defer src="js/account_security.js?v=20260804"></script>
-    <script defer src="js/email_security.js?v=20260804"></script>
+    <script defer src="js/email_security.js?v=20261212"></script>
     <script defer src="js/decoder.js?v=20260804"></script>
     <script defer src="js/header_analyzer.js?v=20260804"></script>
 
