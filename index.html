@@ -3,18 +3,15 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SentinelX — Enter the Console</title>
-    <meta name="description" content="SentinelX security operations console. Enter the console to access live threat monitoring, IP intelligence, DNS analysis and cryptographic tools." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' stroke='%2333ff77' stroke-width='1.75' fill='rgba(51,255,119,0.12)' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 12l2 2 4-4' stroke='%2333ff77' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <meta name="description" content="SentinelX is a local-first security analyst toolkit: IP, domain, DNS, email, log and IOC analysis using keyless public sources, with optional bring-your-own-key AI. Runs in your browser." />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0b0e14" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/landing.css?v=20260803" />
+    <link rel="stylesheet" href="css/landing.css?v=20261214" />
 </head>
 
 <body>
@@ -27,48 +24,30 @@
 
     <main class="land">
 
-        <!-- Kali dragon — outline draws itself in, then fills and glows -->
-        <div class="dragon-wrap" id="dragon" aria-hidden="true">
-            <svg viewBox="10 115 492 330" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <linearGradient id="kali-grad" x1="0" y1="1" x2="1" y2="0">
-                        <stop offset="0" stop-color="#249eff"/>
-                        <stop offset="1" stop-color="#2777ff"/>
-                    </linearGradient>
-                </defs>
-                <path pathLength="100" transform="translate(2.0107)" d="m69.929 127.71c-29.464.0337-48.949 2.4206-48.949 2.4206s107.73-5.1706 194.03 29.769c2.9338 13.122 11.759 34.976 16.513 45.481-13.602 9.4041-28.94 18.249-31.328 49.612-2.3877 31.362 24.576 58.947 58.013 59.798 31.751 1.6913 53.688 1.9323 80.277 15.718 25.38 14.034 46.192 56.794 48.251 95.252 2.2244-28.534-8.4845-89.895-58.453-108.53 69.826 12.219 75.982 63.973 75.984 63.994 0 0 5.2056-59.754-88.677-73.531-11.899-1.7458-26.947-3.0899-42.168-3.1283-75.246.99487-77.989-86.786-21.288-91.218 23.499-1.9389 51.556 10.738 78.986 23.512-.10182 3.4068.0404 6.4339 2.2787 9.2314 2.2375 2.7966 10.832 5.8474 13.579 7.4233 2.7464 1.5764 11.545 7.1715 16.937 14.189 1.1692-2.1872 10.933-8.5432 10.933-8.5432s-2.3391.0507-7.781-1.9832c-5.4426-2.0339-11.9-8.1876-12.053-8.5432-.15246-.35625-.25501-.91601 1.0169-1.1705.96572-.81305-1.2209-3.4575-2.1873-4.4232-.96572-.96636-7.4247-11.95-7.5769-12.204-.15245-.25447-.20376-.50931-.66105-.81465-1.4244-.45805-7.6799.66106-7.6799.66106s-9.6211-4.7252-12.937-14.913c.0482 1.7844-1.6497 3.734 0 7.8335-5.0162-2.122-9.325-5.7416-12.723-14.685-2.0227 5.0868 0 8.3215 0 8.3215s-11.811-3.3016-13.701-14.195c-2.0742 4.8902 0 7.8316 0 7.8316s-19.258-10.048-51.255-10.194c-21.422-1.965-25.882-39.65-23.897-45.994 0 0-30.899-16.285-91.723-23.479-22.809-2.6982-44.081-3.5238-61.76-3.5036zm71.276 32.521c-9.2697.0699-19.22.41577-29.674 1.1588-55.751 3.9628-112.04 23.477-112.04 23.477s115.18-28.98 211.77-11.971h.002l-2.512-8.1057s-27.373-4.5594-67.542-4.5594zm68.293 17.263c-9.75-.0412-40.02 1.1848-85.564 15.436-57.124 17.874-89.522 43.21-89.522 43.21s85.141-47.539 181.24-50.24l-2.7492-8.3176s-1.1564-.0779-3.4064-.0875zm62.559-.13932c26.38 10.723 49.34 24.931 67.165 44.514l.002.002 4.2794-.27998s-24.518-29.746-71.446-44.236zm74.662 61.731c.85796.17286 2.4779 3.3567 3.9644 5.6306.13054.18477.26356.38112.38886.53662.002.0138.003.0234.006.037.16796.23967.33693.4887.49774.68826.0812.47558.21641.76558-.89631.53663-.0936-.48886-.25471-.62995-.25471-.62995s-2.686-1.5982-3.5094-2.7317c-.82408-1.1335-.96948-3.1153-.56774-3.8672z"/>
-            </svg>
-        </div>
+        <img src="icons/icon.svg" alt="" class="hero-mark" width="132" height="132" />
 
         <h1 class="glitch" data-text="SENTINELX">SENTINELX</h1>
-        <p class="tagline">[ security operations console <span class="sep">//</span> kali-inspired ]</p>
+        <p class="tagline">[ local-first analyst toolkit <span class="sep">//</span> keyless public sources ]</p>
+        <p class="hero-lead">IP, domain, DNS, email, log and IOC analysis in your browser. Lookups go straight to public sources; AI is optional and uses your own key.</p>
 
-        <!-- Boot log + live terminal -->
-        <div class="term" id="term">
-            <div id="term-out"></div>
-            <!-- single line: .term-line is pre-wrap, so markup whitespace would render -->
-            <div class="term-line" id="term-input-line" style="display:none"><span class="ps1">guest@sentinelx:~$</span><span id="term-typed"></span><span class="cursor">█</span></div>
-        </div>
+        <button id="enter-btn" class="enter-btn show">ENTER CONSOLE ▸</button>
 
-        <button id="enter-btn" class="enter-btn">ENTER CONSOLE ▸</button>
-        <div class="hint" id="hint">press <kbd>enter</kbd> to launch&nbsp; · &nbsp;type <span class="cmd">help</span> for commands</div>
-
-        <div class="scroll-cue" id="scroll-cue">[ scroll to explore ]</div>
+        <div class="scroll-cue show" id="scroll-cue">[ scroll to explore ]</div>
     </main>
 
     <!-- ── Parallax section: the arsenal ─────────────── -->
     <section class="lsec" id="arsenal">
         <div class="lsec-bg" data-parallax="0.22" aria-hidden="true">ARSENAL</div>
         <h2 class="lsec-title reveal"><span class="cmt">//</span> <span class="dec">the arsenal</span></h2>
-        <p class="lsec-sub reveal" id="arsenal-sub">16 modules · live data · runs in your browser</p>
+        <p class="lsec-sub reveal" id="arsenal-sub">15 modules · keyless public sources · runs in your browser</p>
         <div class="arsenal-grid" id="arsenal-grid"></div>
     </section>
 
     <!-- ── Parallax section: intel sources ───────────── -->
     <section class="lsec" id="intel">
-        <div class="lsec-bg" data-parallax="0.16" aria-hidden="true">LIVE INTEL</div>
+        <div class="lsec-bg" data-parallax="0.16" aria-hidden="true">INTEL</div>
         <h2 class="lsec-title reveal"><span class="cmt">//</span> <span class="dec">intel sources</span></h2>
-        <p class="lsec-sub reveal">every number on the console comes from a live feed — nothing is faked</p>
+        <p class="lsec-sub reveal">results come from public sources queried from your browser — no api keys, nothing faked</p>
         <div class="intel-row">
             <span class="intel-chip reveal" title="National Vulnerability Database — CVE feed">nvd.nist.gov</span>
             <span class="intel-chip reveal" title="Open ports & known CVEs per IP">shodan internetdb</span>
@@ -76,7 +55,6 @@
             <span class="intel-chip reveal" title="DNS-over-HTTPS resolver">google doh</span>
             <span class="intel-chip reveal" title="IP geolocation">ipwho.is</span>
             <span class="intel-chip reveal" title="k-anonymous breach check">haveibeenpwned</span>
-            <span class="intel-chip reveal" title="IP reputation (bring your own key)">abuseipdb</span>
             <span class="intel-chip reveal" title="Exploit Prediction Scoring System — FIRST.org">epss</span>
             <span class="intel-chip reveal" title="Domain registration data — WHOIS successor">rdap</span>
             <span class="intel-chip reveal" title="ASN, prefixes & abuse contacts — RIPE NCC">ripestat</span>
@@ -92,8 +70,9 @@
         <button class="enter-btn show reveal" data-launch>ENTER CONSOLE ▸</button>
     </section>
 
-    <footer class="lfoot">sentinelx v2.1.0 · local-first · kali-inspired</footer>
+    <footer class="lfoot">sentinelx · local-first · keyless sources · optional bring-your-own-key ai</footer>
 
-    <script defer src="js/landing.js?v=20260803"></script>
+    <script defer src="js/util.js?v=20261214"></script>
+    <script defer src="js/landing.js?v=20261214"></script>
 </body>
 </html>

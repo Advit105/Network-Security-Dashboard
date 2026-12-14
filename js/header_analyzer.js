@@ -9,9 +9,6 @@
 (function () {
   'use strict';
 
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
   // ── parsing ───────────────────────────────────────
   // RFC 5322: headers end at the first blank line; a line starting
   // with whitespace continues ("folds into") the previous header.
@@ -135,9 +132,9 @@
 
   // ── rendering ─────────────────────────────────────
   const authBadge = (v) => {
-    if (!v) return '<span class="hdr-auth none">—</span>';
+    if (!v) return html`<span class="hdr-auth none">—</span>`;
     const cls = v === 'pass' ? 'pass' : ['fail', 'permerror'].includes(v) ? 'fail' : 'soft';
-    return `<span class="hdr-auth ${cls}">${esc(v.toUpperCase())}</span>`;
+    return html`<span class="hdr-auth ${cls}">${v.toUpperCase()}</span>`;
   };
 
   function render(r) {
@@ -149,48 +146,49 @@
     verdictEl.className = `alert-badge ${r.verdict.cls}`;
     verdictEl.textContent = r.verdict.label;
 
-    summary.innerHTML = `
-      <div class="hdr-kv"><b>From</b><span>${esc(r.fromAddr || '—')}</span></div>
-      ${r.replyAddr ? `<div class="hdr-kv"><b>Reply-To</b><span>${esc(r.replyAddr)}</span></div>` : ''}
-      ${r.returnAddr ? `<div class="hdr-kv"><b>Return-Path</b><span>${esc(r.returnAddr)}</span></div>` : ''}
-      <div class="hdr-kv"><b>To</b><span>${esc(r.to || '—')}</span></div>
-      <div class="hdr-kv"><b>Subject</b><span>${esc(r.subject || '—')}</span></div>
-      <div class="hdr-kv"><b>Date</b><span>${esc(r.date || '—')}</span></div>
-      ${r.xMailer ? `<div class="hdr-kv"><b>Mailer</b><span>${esc(r.xMailer)}</span></div>` : ''}
-      <div class="hdr-kv"><b>SPF</b><span>${authBadge(r.auth.spf)} ${esc(r.auth.spfDomain || '')}</span></div>
-      <div class="hdr-kv"><b>DKIM</b><span>${authBadge(r.auth.dkim)} ${r.auth.dkimDomain ? 'd=' + esc(r.auth.dkimDomain) : ''}</span></div>
-      <div class="hdr-kv"><b>DMARC</b><span>${authBadge(r.auth.dmarc)} ${r.auth.dmarcPolicy ? 'p=' + esc(r.auth.dmarcPolicy) : ''}</span></div>
-      ${r.originIp ? `
-      <div class="hdr-kv"><b>Origin IP</b><span class="mono">${esc(r.originIp)}
-        <button class="ioc-pivot" data-pivot-page="ips" data-pivot-input="ip-input" data-pivot-btn="lookup-btn" data-pivot-val="${esc(r.originIp)}">Lookup</button>
-        <button class="ioc-pivot" data-pivot-page="abuseipdb" data-pivot-input="abuse-ip-input" data-pivot-val="${esc(r.originIp)}">Abuse</button>
-        <button class="ioc-pivot" data-pivot-page="asn" data-pivot-input="asn-input" data-pivot-btn="asn-lookup-btn" data-pivot-val="${esc(r.originIp)}">ASN</button>
-      </span></div>` : ''}`;
+    setHTML(summary, html`
+      <div class="hdr-kv"><b>From</b><span>${r.fromAddr || '—'}</span></div>
+      ${r.replyAddr ? html`<div class="hdr-kv"><b>Reply-To</b><span>${r.replyAddr}</span></div>` : ''}
+      ${r.returnAddr ? html`<div class="hdr-kv"><b>Return-Path</b><span>${r.returnAddr}</span></div>` : ''}
+      <div class="hdr-kv"><b>To</b><span>${r.to || '—'}</span></div>
+      <div class="hdr-kv"><b>Subject</b><span>${r.subject || '—'}</span></div>
+      <div class="hdr-kv"><b>Date</b><span>${r.date || '—'}</span></div>
+      ${r.xMailer ? html`<div class="hdr-kv"><b>Mailer</b><span>${r.xMailer}</span></div>` : ''}
+      <div class="hdr-kv"><b>SPF</b><span>${authBadge(r.auth.spf)} ${r.auth.spfDomain || ''}</span></div>
+      <div class="hdr-kv"><b>DKIM</b><span>${authBadge(r.auth.dkim)} ${r.auth.dkimDomain ? 'd=' + r.auth.dkimDomain : ''}</span></div>
+      <div class="hdr-kv"><b>DMARC</b><span>${authBadge(r.auth.dmarc)} ${r.auth.dmarcPolicy ? 'p=' + r.auth.dmarcPolicy : ''}</span></div>
+      ${r.originIp ? html`
+      <div class="hdr-kv"><b>Origin IP</b><span class="mono">${r.originIp}
+        <button class="ioc-pivot" data-pivot-page="ips" data-pivot-input="ip-input" data-pivot-btn="lookup-btn" data-pivot-val="${r.originIp}">Lookup</button>
+        <button class="ioc-pivot" data-pivot-page="intel" data-pivot-input="intel-input" data-pivot-btn="intel-run-btn" data-pivot-val="${r.originIp}">Intel</button>
+        <button class="ioc-pivot" data-pivot-page="asn" data-pivot-input="asn-input" data-pivot-btn="asn-lookup-btn" data-pivot-val="${r.originIp}">ASN</button>
+      </span></div>` : ''}`);
 
-    flagsEl.innerHTML = r.flags.length
-      ? r.flags.map((x) => `<div class="hdr-flag ${x.sev}"><span class="hdr-flag-dot"></span>${esc(x.text)}</div>`).join('')
-      : '<div class="hdr-flag success"><span class="hdr-flag-dot"></span>Nothing suspicious found in the headers themselves — still verify links and attachments.</div>';
+    setHTML(flagsEl, r.flags.length
+      ? html`${r.flags.map((x) => html`<div class="hdr-flag ${x.sev}"><span class="hdr-flag-dot"></span>${x.text}</div>`)}`
+      : html`<div class="hdr-flag success"><span class="hdr-flag-dot"></span>Nothing suspicious found in the headers themselves — still verify links and attachments.</div>`);
 
-    hopsEl.innerHTML = r.hops.length
-      ? r.hops.map((h, i) => `
+    setHTML(hopsEl, r.hops.length
+      ? html`${r.hops.map((h, i) => html`
         <div class="hdr-hop">
           <div class="hdr-hop-num">${i + 1}</div>
           <div class="hdr-hop-body">
             <div class="hdr-hop-route">
-              <span>${esc(h.from || 'unknown')}</span>
-              ${h.ip ? `<span class="mono hdr-hop-ip${PRIVATE_IP.test(h.ip) ? ' private' : ''}">${esc(h.ip)}</span>` : ''}
+              <span>${h.from || 'unknown'}</span>
+              ${h.ip ? html`<span class="mono hdr-hop-ip${PRIVATE_IP.test(h.ip) ? ' private' : ''}">${h.ip}</span>` : ''}
               <span class="hdr-hop-arrow">→</span>
-              <span>${esc(h.by || 'unknown')}</span>
-              ${h.proto ? `<span class="hdr-hop-proto">${esc(h.proto)}</span>` : ''}
+              <span>${h.by || 'unknown'}</span>
+              ${h.proto ? html`<span class="hdr-hop-proto">${h.proto}</span>` : ''}
             </div>
             <div class="hdr-hop-meta">
               ${h.date ? h.date.toISOString().replace('T', ' ').replace(/\.\d+Z/, ' UTC') : 'no timestamp'}
               ${h.delay !== null ? ` · +${h.delay}s` : ''}
             </div>
           </div>
-        </div>`).join('')
-      : '<div style="color:var(--text-3);font-size:12.5px">No Received: headers found — paste the full raw header block ("Show original" in Gmail, "View source" in Outlook).</div>';
+        </div>`)}`
+      : html`<div class="hdr-hops-empty">No Received: headers found — paste the full raw header block ("Show original" in Gmail, "View source" in Outlook).</div>`);
 
+    document.getElementById('hdr-results').classList.remove('is-hidden');
     document.getElementById('hdr-results').style.display = '';
   }
 

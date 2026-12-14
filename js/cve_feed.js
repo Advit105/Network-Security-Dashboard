@@ -1,9 +1,18 @@
 // ── CVE Live Feed — NVD API v2.0 ─────────────────────
 // Fetches latest CVEs from the National Vulnerability Database
 // No API key required, free and public
+// Lazy: nothing is fetched until the CVE page is first opened (the
+// 'sentinel:page' event from main.js); auto-refresh starts after that.
 // ──────────────────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded', () => {
+(function () {
+'use strict';
+let feed = null;   // null = not set up yet, false = no CVE page in this document
+
+// main.js dispatches the first 'sentinel:page' from its own DOMContentLoaded
+// handler, which runs before ours, so set up on whichever comes first.
+function setup() {
+  if (feed !== null) return feed;
   const feedContainer = document.getElementById('cve-feed-list');
   const refreshBtn    = document.getElementById('cve-refresh-btn');
   const filterSelect  = document.getElementById('cve-severity-filter');
@@ -13,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const lastUpdated   = document.getElementById('cve-last-updated');
   const searchInput   = document.getElementById('cve-search');
 
-  if (!feedContainer) return;
+  if (!feedContainer) return (feed = false);
 
   let allCves = [];
   let autoRefreshTimer = null;
@@ -66,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function fetchCVEs() {
     loadingEl.style.display = 'flex';
     errorEl.style.display = 'none';
-    feedContainer.innerHTML = '';
+    feedContainer.replaceChildren();
 
     try {
       // Fetch last 20 published CVEs from the last 7 days
@@ -137,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ids = allCves.map(c => c.id);
     if (!ids.length) return;
     try {
-      const res = await fetch(`https://api.first.org/data/v1/epss?cve=${ids.join(',')}`);
+      const res = await fetch(`https://api.first.org/data/v1/epss?cve=${ids.map(encodeURIComponent).join(',')}`);
       if (!res.ok) return;
       const data = await res.json();
       const byId = Object.fromEntries((data.data || []).map(r => [r.cve, r]));
@@ -181,40 +190,41 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (filtered.length === 0) {
-      feedContainer.innerHTML = '<div style="color:var(--text-3);text-align:center;padding:20px;font-size:12.5px">No CVEs match your filters.</div>';
+      setHTML(feedContainer, html`<div class="cve-empty">No CVEs match your filters.</div>`);
       return;
     }
 
     // NVD descriptions routinely contain literal "<script>"/"<img>" text
     // (they describe injection bugs) — everything external is escaped, and
-    // reference hrefs are restricted to http(s).
-    const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? escHtml(u) : '#';
-    feedContainer.innerHTML = filtered.map((c, i) => `
-      <div class="cve-item" style="animation-delay:${i * 0.03}s" data-action="toggle-cve">
+    // reference hrefs go through safeUrl (http/https/mailto only).
+    setHTML(feedContainer, html`${filtered.map((c) => html`
+      <div class="cve-item" data-action="toggle-cve">
         <div class="cve-top">
           <span class="feed-sev ${c.severity.cls}">${c.severity.label}</span>
           <div class="cve-id-row">
-            <span class="cve-id-text">${escHtml(c.id)}</span>
-            <span class="cve-score" style="color:${c.severity.color}">${c.cvss !== null ? c.cvss.toFixed(1) : '—'}</span>
-            ${c.kev ? '<span class="kev-badge" title="Listed in the CISA Known Exploited Vulnerabilities catalog — exploited in the wild">⚠ KEV</span>' : ''}
-            ${c.epss !== null ? `<span class="epss-badge" title="EPSS: ${(c.epss * 100).toFixed(1)}% chance of exploitation in the next 30 days (${(c.epssPct * 100).toFixed(0)}th percentile)">EPSS ${(c.epss * 100).toFixed(c.epss >= 0.1 ? 0 : 1)}%</span>` : ''}
+            <span class="cve-id-text">${c.id}</span>
+            <span class="cve-score ${c.severity.cls}">${c.cvss !== null ? c.cvss.toFixed(1) : '—'}</span>
+            ${c.kev && html`<span class="kev-badge" title="Listed in the CISA Known Exploited Vulnerabilities catalog — exploited in the wild">⚠ KEV</span>`}
+            ${c.epss !== null && html`<span class="epss-badge" title="EPSS: ${(c.epss * 100).toFixed(1)}% chance of exploitation in the next 30 days (${(c.epssPct * 100).toFixed(0)}th percentile)">EPSS ${(c.epss * 100).toFixed(c.epss >= 0.1 ? 0 : 1)}%</span>`}
           </div>
           <span class="feed-time">${formatDate(c.published)}</span>
         </div>
-        <div class="cve-desc">${escHtml(truncateDesc(c.desc))}</div>
+        <div class="cve-desc">${truncateDesc(c.desc)}</div>
         <div class="cve-details">
-          ${c.kev ? `<div class="cve-products"><span class="cve-detail-label">CISA KEV:</span> exploited in the wild — added ${formatDate(c.kev)}${c.kevName ? ` · ${escHtml(c.kevName)}` : ''}</div>` : ''}
-          ${c.epss !== null ? `<div class="cve-products"><span class="cve-detail-label">EPSS:</span> ${(c.epss * 100).toFixed(2)}% exploitation probability (30d) · ${(c.epssPct * 100).toFixed(0)}th percentile</div>` : ''}
-          ${c.vector ? `<div class="cve-vector"><span class="cve-detail-label">Vector:</span> <code>${escHtml(c.vector)}</code></div>` : ''}
-          ${c.products.length ? `<div class="cve-products"><span class="cve-detail-label">Affected:</span> ${escHtml(c.products.join(', '))}</div>` : ''}
-          ${c.refs.length ? `<div class="cve-refs">${c.refs.map(r => `<a href="${safeUrl(r.url)}" target="_blank" rel="noopener" class="cve-ref-link">${escHtml(r.source || 'Reference')}</a>`).join(' ')}</div>` : ''}
+          ${c.kev && html`<div class="cve-products"><span class="cve-detail-label">CISA KEV:</span> exploited in the wild — added ${formatDate(c.kev)}${c.kevName && html` · ${c.kevName}`}</div>`}
+          ${c.epss !== null && html`<div class="cve-products"><span class="cve-detail-label">EPSS:</span> ${(c.epss * 100).toFixed(2)}% exploitation probability (30d) · ${(c.epssPct * 100).toFixed(0)}th percentile</div>`}
+          ${c.vector && html`<div class="cve-vector"><span class="cve-detail-label">Vector:</span> <code>${c.vector}</code></div>`}
+          ${c.products.length > 0 && html`<div class="cve-products"><span class="cve-detail-label">Affected:</span> ${c.products.join(', ')}</div>`}
+          ${c.refs.length > 0 && html`<div class="cve-refs">${c.refs.map((r, j) => html`${j ? ' ' : ''}<a href="${safeUrl(r.url)}" target="_blank" rel="noopener" class="cve-ref-link">${r.source || 'Reference'}</a>`)}</div>`}
         </div>
       </div>
-    `).join('');
+    `)}`);
+    // Stagger the entry animation (CSSOM: the CSP forbids inline style attributes)
+    feedContainer.querySelectorAll('.cve-item').forEach((el, i) => { el.style.animationDelay = `${i * 0.03}s`; });
   }
 
   // Event listeners
-  refreshBtn?.addEventListener('click', fetchCVEs);
+  refreshBtn?.addEventListener('click', load);
   filterSelect?.addEventListener('change', renderCVEs);
   searchInput?.addEventListener('input', renderCVEs);
 
@@ -225,7 +235,19 @@ document.addEventListener('DOMContentLoaded', () => {
     autoRefreshTimer = setInterval(() => { if (!document.hidden) fetchCVEs(); }, 5 * 60 * 1000);
   }
 
-  // Initial load
-  fetchCVEs();
-  startAutoRefresh();
+  // First load (and the Refresh button): fetch, then keep the 5-minute timer running.
+  function load() {
+    fetchCVEs();
+    if (!autoRefreshTimer) startAutoRefresh();
+  }
+
+  return (feed = { load, loaded: false });
+}
+
+document.addEventListener('DOMContentLoaded', setup);
+document.addEventListener('sentinel:page', (e) => {
+  if (e.detail?.page !== 'cve') return;
+  const f = setup();
+  if (f && !f.loaded) { f.loaded = true; f.load(); }
 });
+})();

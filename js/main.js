@@ -8,10 +8,9 @@ const pageTitles = {
   cases:      { title: 'Investigation Cases', sub: 'Group indicators & notes · synced' },
   hash:       { title: 'Hash Intel',         sub: 'Local hashing / Reputation pivots' },
   password:   { title: 'Credential Exposure', sub: 'k-anonymous breach check (HIBP)' },
-  cve:        { title: 'CVE Live Feed',      sub: 'NVD / Latest published vulnerabilities' },
+  cve:        { title: 'CVE Feed',           sub: 'NVD / Latest published vulnerabilities' },
   ssl:        { title: 'SSL / TLS Inspector',sub: 'crt.sh / Certificate Transparency' },
   email:      { title: 'Email Security',     sub: 'SPF / DMARC / DKIM / DNSSEC' },
-  abuseipdb:  { title: 'AbuseIPDB',          sub: 'IP Reputation / Threat intelligence' },
   typosquat:  { title: 'Typosquat Scanner',  sub: 'Phishing / Look-alike domains' },
   ioc:        { title: 'IOC Extractor',      sub: 'Indicators / Refang / Pivot' },
   decoder:    { title: 'Cyber Decoder',      sub: 'Base64 / Hex / JWT / Magic' },
@@ -47,6 +46,8 @@ function navigateTo(pageId, { push = true } = {}) {
     });
     document.getElementById('page-title').textContent = info.title;
     document.getElementById('page-sub').textContent = info.sub;
+    // Lazy modules (blocklist, feeds…) render on this, once the page is active.
+    document.dispatchEvent(new CustomEvent('sentinel:page', { detail: { page: pageId } }));
   };
   document.title = `${info.title} · SentinelX`;
 
@@ -65,8 +66,6 @@ function navigateTo(pageId, { push = true } = {}) {
   if (push && routeFromHash() !== pageId) {
     history.pushState(null, '', pageId === 'dashboard' ? location.pathname + location.search : '#' + pageId);
   }
-
-  if (pageId === 'blocklist' && typeof renderBlocklist === 'function') renderBlocklist();
 
   // Reveal any info tiles already in view on the freshly opened page
   requestAnimationFrame(() => window.checkTileReveals?.());
@@ -105,20 +104,20 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── Theme Management ───────────────────────────────
-const html = document.documentElement;
+const rootEl = document.documentElement;
 const themeToggle = document.getElementById('theme-toggle');
 const settingsTheme = document.getElementById('settings-theme');
 
 // Icon shows the theme you'd switch to: sun while dark, moon while light.
 const THEME_ICONS = {
-  dark: '<svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
-  light: '<svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
+  dark: html`<svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+  light: html`<svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`,
 };
 
 function setTheme(theme) {
-  html.setAttribute('data-theme', theme);
+  rootEl.setAttribute('data-theme', theme);
   localStorage.setItem('nsd_theme', theme);
-  if (themeToggle) themeToggle.innerHTML = THEME_ICONS[theme] || THEME_ICONS.dark;
+  if (themeToggle) setHTML(themeToggle, THEME_ICONS[theme] || THEME_ICONS.dark);
   if (settingsTheme) settingsTheme.checked = theme === 'light';
   window.GAuth?.savePref?.('theme', theme); // sync to signed-in user (no-op as guest)
 }
@@ -143,12 +142,12 @@ function switchTheme(theme) {
 
 document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('nsd_theme') || 'dark';
-  html.setAttribute('data-theme', saved);
-  if (themeToggle) themeToggle.innerHTML = THEME_ICONS[saved] || THEME_ICONS.dark;
+  rootEl.setAttribute('data-theme', saved);
+  if (themeToggle) setHTML(themeToggle, THEME_ICONS[saved] || THEME_ICONS.dark);
   if (settingsTheme) settingsTheme.checked = saved === 'light';
 
   themeToggle?.addEventListener('click', () => {
-    const current = html.getAttribute('data-theme');
+    const current = rootEl.getAttribute('data-theme');
     switchTheme(current === 'dark' ? 'light' : 'dark');
   });
 
@@ -198,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key.toLowerCase() === 't') { e.preventDefault(); themeToggle?.click(); }
     if (e.key === 'Escape' && modal?.classList.contains('modal-open')) toggleShortcutsModal();
 
-    const keys = { '1': 'dashboard', '2': 'logs', '3': 'ips', '4': 'dns', '5': 'blocklist', '6': 'hash', '7': 'password', '8': 'cve', '9': 'ssl', '0': 'abuseipdb' };
+    const keys = { '1': 'dashboard', '2': 'logs', '3': 'ips', '4': 'dns', '5': 'blocklist', '6': 'hash', '7': 'password', '8': 'cve', '9': 'ssl' };
     if (keys[e.key]) {
       e.preventDefault();
       navigateTo(keys[e.key]);
@@ -239,7 +238,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let lastSpot = null;
 
   document.addEventListener('pointermove', (e) => {
-    if (html.getAttribute('data-theme') !== 'dark') return;
+    if (rootEl.getAttribute('data-theme') !== 'dark') return;
 
     // Spotlight: expose cursor position to CSS as --sx/--sy
     const spot = e.target.closest?.('.panel, .map-panel, .kpi-card, .info-tile');
@@ -276,10 +275,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 
-// ── Scroll parallax ─────────────────────────────────
-//    * the Kali watermark lags behind the page scroll (depth)
-//    * info tiles below the fold reveal as they scroll into view
-//      (position-checked, no IntersectionObserver — deterministic)
+// ── Scroll reveal ───────────────────────────────────
+//    Info tiles below the fold reveal as they scroll into view
+//    (position-checked, no IntersectionObserver — deterministic)
 window.checkTileReveals = function () {
   document.querySelectorAll('.info-tile.reveal:not(.in)').forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -292,8 +290,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.addEventListener('scroll', (e) => {
     const page = e.target;
     if (!(page instanceof Element) || !page.classList?.contains('page')) return;
-    const k = document.querySelector('.bg-kali');
-    if (k) k.style.transform = `translateY(calc(-50% + ${(page.scrollTop * 0.08).toFixed(1)}px))`;
     checkTileReveals();
   }, { capture: true, passive: true });
 
@@ -307,6 +303,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 
 // ── Settings Page Logic ────────────────────────────
+localStorage.removeItem('sentinelx_abuseipdb_key');   // one-time cleanup: AbuseIPDB was removed
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('settings-version')?.replaceChildren('2.1.0');
 
@@ -315,12 +312,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof clearBlocklist === 'function') clearBlocklist();
   });
 
-  document.getElementById('settings-clear-data')?.addEventListener('click', () => {
-    if (confirm('Are you sure you want to delete all local data? This cannot be undone.')) {
-      localStorage.clear();
-      sessionStorage.clear();   // includes the session-only Claude key
-      location.reload();
-    }
+  document.getElementById('settings-clear-data')?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to delete all local data? This cannot be undone.')) return;
+    try { await window.GAuth?.signOut?.(); } catch { /* signed out or Firebase unavailable */ }
+    try { if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch {}
+    // Firebase's auth persistence. A blocked delete fires neither success nor
+    // error until other tabs close, so don't wait on it past a short beat.
+    try {
+      await new Promise((done) => {
+        const req = indexedDB.deleteDatabase('firebaseLocalStorageDb');
+        req.onsuccess = req.onerror = req.onblocked = done;
+        setTimeout(done, 1500);
+      });
+    } catch {}
+    localStorage.clear();
+    sessionStorage.clear();   // includes the session-only Claude key
+    location.reload();
   });
 });
 

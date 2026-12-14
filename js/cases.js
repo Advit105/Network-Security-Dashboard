@@ -9,7 +9,6 @@
 
   const KEY = 'sentinelx_cases';
   const signedIn = () => !!(window.GAuth && GAuth.isSignedIn());
-  const esc = (s) => window.escHtml(s ?? '');
   const isLocal = (id) => String(id).startsWith('local-');
 
   let selectedId = null;
@@ -58,43 +57,45 @@
 
   // ── Render ──
   function render() { renderList(); renderDetail(); }
+  // Re-read storage after something outside this module changed it (sign-out cleanup).
+  window.refreshCases = () => { selectedId = null; render(); };
 
   function renderList() {
     const el = document.getElementById('cases-list'); if (!el) return;
     const list = load();
-    el.innerHTML = list.length ? list.map(c => `
-      <button class="case-item${c.id === selectedId ? ' active' : ''}" data-case="${esc(c.id)}">
-        <span class="case-item-name">${esc(c.name || 'Untitled')}</span>
+    setHTML(el, list.length ? html`${list.map(c => html`
+      <button class="case-item${c.id === selectedId ? ' active' : ''}" data-case="${c.id}">
+        <span class="case-item-name">${c.name || 'Untitled'}</span>
         <span class="case-item-count">${(c.items || []).length}</span>
-      </button>`).join('') : '<div class="cases-empty-sm">No cases yet</div>';
+      </button>`)}` : html`<div class="cases-empty-sm">No cases yet</div>`);
   }
 
   function itemsHTML(items) {
-    return items.length ? items.map((it, i) => `
+    return items.length ? html`${items.map((it, i) => html`
       <div class="case-item-row">
-        <span class="mono">${esc(it.value)}</span>
+        <span class="mono">${it.value}</span>
         <button class="remove-btn" data-item="${i}">Remove</button>
-      </div>`).join('') : '<div class="cases-empty-sm">No indicators yet</div>';
+      </div>`)}` : html`<div class="cases-empty-sm">No indicators yet</div>`;
   }
 
   function renderItems() {
     const box = document.querySelector('#cases-detail .case-items'); if (!box) return;
-    box.innerHTML = itemsHTML((load().find(x => x.id === selectedId)?.items) || []);
+    setHTML(box, itemsHTML((load().find(x => x.id === selectedId)?.items) || []));
   }
 
   function renderDetail() {
     const el = document.getElementById('cases-detail'); if (!el) return;
     const c = load().find(x => x.id === selectedId);
     if (!c) {
-      el.innerHTML = `<div class="cases-empty">
+      setHTML(el, html`<div class="cases-empty">
         <div class="cases-empty-title">No case selected</div>
         <div class="cases-empty-sub">Create a case to collect the IPs, domains, hashes and notes from an investigation in one place${signedIn() ? ' — synced to your account' : ''}.</div>
-      </div>`;
+      </div>`);
       return;
     }
-    el.innerHTML = `
+    setHTML(el, html`
       <div class="case-head">
-        <input class="case-name-input" id="case-name" value="${esc(c.name || '')}" placeholder="Case name"/>
+        <input class="case-name-input" id="case-name" value="${c.name || ''}" placeholder="Case name"/>
         <button class="panel-btn" id="case-ai" title="AI incident summary — needs a Claude API key (Settings → AI Assistant)">✦ AI Summary</button>
         <button class="panel-btn" id="case-report" title="Download an incident report (markdown)">Report</button>
         <button class="panel-btn" id="case-sigma" title="Generate a Sigma detection rule from the indicators">Sigma</button>
@@ -106,7 +107,7 @@
       </div>
       <div class="case-items">${itemsHTML(c.items || [])}</div>
       <label class="case-notes-label">Notes</label>
-      <textarea class="case-notes" id="case-notes" placeholder="Findings, timeline, conclusions…">${esc(c.notes || '')}</textarea>`;
+      <textarea class="case-notes" id="case-notes" placeholder="Findings, timeline, conclusions…">${c.notes || ''}</textarea>`);
   }
 
   function addItem() {
@@ -124,12 +125,12 @@
     if (!window.AI) return;
     const title = `AI Summary — ${c.name || 'Untitled case'}`;
     if (!AI.requireKey()) return;
-    AI.modal(title, '<div class="loading-row"><div class="spinner"></div><span>Analyzing case…</span></div>');
+    AI.modal(title, html`<div class="loading-row"><div class="spinner"></div><span>Analyzing case…</span></div>`);
     try {
       const md = await AI.summarizeCase(c);
-      AI.modal(title, `<div class="ai-md">${AI.mdToHtml(md)}</div>`);
+      AI.modal(title, html`<div class="ai-md">${AI.mdToHtml(md)}</div>`);
     } catch (err) {
-      AI.modal(title, `<div style="color:var(--red)">${esc(err.message)}</div>`);
+      AI.modal(title, html`<div class="ai-error">${err.message}</div>`);
     }
   }
 

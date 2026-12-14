@@ -6,18 +6,20 @@
 //  Sources (all verified keyless + CORS, already in CSP):
 //    ipwho.is (geo) · internetdb.shodan.io (ports/CVEs/tags)
 //    dns.google (records, rDNS) · stat.ripe.net (ASN)
-//    onionoo.torproject.org (Tor) · rdap.org (domain age)
-//    crt.sh (certs)
+//    onionoo.torproject.org (Tor) · RDAP via the IANA
+//    bootstrap (domain age, SentinelRDAP in util.js)
 //  Reputation feeds (VT, abuse.ch, GreyNoise) now require
 //  keys AND block browser CORS (probed 2026-08-01), so
 //  verdicts here are exposure-based — the caveat is shown,
 //  and one-click pivots deep-link into those services.
 //  Multi-line input with 2+ IPs → bulk triage table.
+//
+//  window.SentinelIntel.scoreIP(ip) is the ONE IP scorer;
+//  IP Lookup uses it for its badge.
 // ═══════════════════════════════════════════════════
-(function () {
+(function (root) {
   'use strict';
 
-  const esc = (s) => window.escHtml(s ?? '');
   let lastEvidence = null; // { kind, value, text } for the AI "Explain" button (single-indicator views only)
 
   // ── Indicator type detection ──────────────────────
@@ -53,12 +55,12 @@
     } catch { return null; }
   };
 
-  const geo = (ip) => window.SentinelGeo(ip);   // shared cached ipwho.is helper (util.js)
-  const internetdb = (ip) => jfetch(`https://internetdb.shodan.io/${ip}`);
-  const asnInfo = (ip) => jfetch(`https://stat.ripe.net/data/network-info/data.json?resource=${ip}`);
-  const torCheck = (ip) => jfetch(`https://onionoo.torproject.org/summary?limit=4&search=${ip}`);
-  const dnsQ = (name, type) => jfetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`);
-  const rdap = (domain) => jfetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`);
+  const enc = encodeURIComponent;
+  const geo = (ip) => root.SentinelGeo(ip);   // shared cached ipwho.is helper (util.js)
+  const internetdb = (ip) => jfetch(`https://internetdb.shodan.io/${enc(ip)}`);
+  const asnInfo = (ip) => jfetch(`https://stat.ripe.net/data/network-info/data.json?resource=${enc(ip)}&sourceapp=sentinelx`);
+  const torCheck = (ip) => jfetch(`https://onionoo.torproject.org/summary?limit=4&search=${enc(ip)}`);
+  const dnsQ = (name, type) => jfetch(`https://dns.google/resolve?name=${enc(name)}&type=${type}`);
 
   async function reverseDNS(ip) {
     if (ip.includes(':')) return null; // v6 nibble PTR skipped
@@ -81,97 +83,135 @@
     const s = [];
     const vulns = idb?.vulns?.length || 0;
     const ports = idb?.ports || [];
-    if (vulns) s.push({ w: 3, t: `${vulns} known CVE${vulns > 1 ? 's' : ''} on host` });
+    if (vulns) s.push({ w: 3, text: `${vulns} known CVE${vulns > 1 ? 's' : ''} on host` });
     const risky = ports.filter(p => RISKY_PORTS.has(p));
-    if (risky.length) s.push({ w: 2, t: `high-risk port${risky.length > 1 ? 's' : ''} exposed: ${risky.join(', ')}` });
-    if (ports.length > 10) s.push({ w: 1, t: `${ports.length} open ports (broad exposure)` });
+    if (risky.length) s.push({ w: 2, text: `high-risk port${risky.length > 1 ? 's' : ''} exposed: ${risky.join(', ')}` });
+    if (ports.length > 10) s.push({ w: 1, text: `${ports.length} open ports (broad exposure)` });
     (idb?.tags || []).forEach(t => {
-      if (['proxy', 'vpn', 'tor'].includes(t)) s.push({ w: 1, t: `tagged "${t}" by InternetDB` });
-      if (t === 'eol-product') s.push({ w: 1, t: 'runs end-of-life software' });
+      if (['proxy', 'vpn', 'tor'].includes(t)) s.push({ w: 1, text: `tagged "${t}" by InternetDB` });
+      if (t === 'eol-product') s.push({ w: 1, text: 'runs end-of-life software' });
     });
-    if (tor?.relays?.length) s.push({ w: 2, t: 'active Tor relay' });
-    if (rdns === null && idb && !idb.__notFound) s.push({ w: 0, t: 'no reverse DNS' });
+    if (tor?.relays?.length) s.push({ w: 2, text: 'active Tor relay' });
+    if (rdns === null && idb && !idb.__notFound) s.push({ w: 0, text: 'no reverse DNS' });
     return s;
+  }
+
+  // Pure: gathered IP evidence → { verdict, signals, meta }. Missing sources
+  // (null) simply contribute no signals; bulk triage passes only g + idb.
+  // Confidence reflects how complete the evidence is (which sources answered),
+  // separate from the signal score (how adverse the findings are).
+  function scoreFromEvidence({ g, idb, asn, tor, rdns }) {
+    const signals = ipSignals(idb, tor, rdns);
+    const ipCore = [!!g, idb !== null, !!asn, tor !== null].filter(Boolean).length;
+    // idb === null means InternetDB failed; a 404 ({ __notFound }) is a valid "nothing known" answer.
+    const confidence = idb === null ? { label: 'LOW CONFIDENCE', cls: 'warn' }
+      : ipCore >= 3 ? { label: 'HIGH CONFIDENCE', cls: 'success' }
+      : { label: 'MEDIUM CONFIDENCE', cls: 'info' };
+    let verdict = verdictFrom(signals);
+    // Missing evidence must never read as clean.
+    if (verdict.cls === 'success' && confidence.cls === 'warn') verdict = { label: 'UNVERIFIED (sources unavailable)', cls: 'warn', score: verdict.score };
+    return {
+      verdict,
+      signals,
+      meta: {
+        confidence,
+        sources: [
+          { name: 'ipwho.is', ok: !!(g && g.ok) },
+          { name: 'InternetDB', ok: idb !== null },
+          { name: 'RIPE', ok: !!asn },
+          { name: 'Tor', ok: tor !== null },
+        ],
+      },
+    };
+  }
+
+  async function gatherIP(ip) {
+    const [g, idb, asn, tor, rdns] = await Promise.all([
+      geo(ip), internetdb(ip), asnInfo(ip), torCheck(ip), reverseDNS(ip),
+    ]);
+    return { g, idb, asn, tor, rdns };
+  }
+
+  // The shared IP scorer: Promise<{ verdict:{label,cls,score}, signals:[{w,text}], meta:{sources,confidence} }>
+  async function scoreIP(ip) {
+    return scoreFromEvidence(await gatherIP(ip));
   }
 
   function domainSignals(ageDays, mx, txt, resolvedVulns) {
     const s = [];
     if (ageDays !== null) {
-      if (ageDays < 30) s.push({ w: 3, t: `registered only ${ageDays} day${ageDays === 1 ? '' : 's'} ago` });
-      else if (ageDays < 180) s.push({ w: 1, t: `young domain (${Math.round(ageDays / 30)} months old)` });
+      if (ageDays < 30) s.push({ w: 3, text: `registered only ${ageDays} day${ageDays === 1 ? '' : 's'} ago` });
+      else if (ageDays < 180) s.push({ w: 1, text: `young domain (${Math.round(ageDays / 30)} months old)` });
     }
     const spf = (txt || []).some(r => /v=spf1/i.test(r));
-    if (mx !== null && !mx.length) s.push({ w: 1, t: 'no MX records (no real mail infra)' });
-    if (txt !== null && !spf) s.push({ w: 1, t: 'no SPF record' });
-    if (resolvedVulns) s.push({ w: 2, t: `resolves to host(s) with ${resolvedVulns} known CVEs` });
+    if (mx !== null && !mx.length) s.push({ w: 1, text: 'no MX records (no real mail infra)' });
+    if (txt !== null && !spf) s.push({ w: 1, text: 'no SPF record' });
+    if (resolvedVulns) s.push({ w: 2, text: `resolves to host(s) with ${resolvedVulns} known CVEs` });
     return s;
   }
+
+  const evidenceLines = (v, signals) => [
+    `Exposure verdict: ${v.label} (signal score ${v.score})`,
+    signals.filter(x => x.w > 0).length ? 'Signals:\n' + signals.filter(x => x.w > 0).map(x => '- ' + x.text).join('\n') : 'Signals: none',
+  ];
 
   // ── Rendering ─────────────────────────────────────
   const CAVEAT = 'Exposure-based assessment from keyless sources — not a malware-feed verdict. Confirm via the pivots below.';
 
-  function card(title, bodyHtml) {
-    return `<div class="intel-card"><div class="intel-card-title">${title}</div>${bodyHtml}</div>`;
-  }
-  const kv = (k, v) => v ? `<div class="intel-kv"><b>${k}</b><span>${v}</span></div>` : '';
+  const card = (title, body) => html`<div class="intel-card"><div class="intel-card-title">${title}</div>${body}</div>`;
+  const kv = (k, v) => v ? html`<div class="intel-kv"><b>${k}</b><span>${v}</span></div>` : '';
+  const noev = (t) => html`<div class="intel-noev">${t}</div>`;
+  const spinner = (t) => html`<div class="loading-row"><div class="spinner"></div><span>${t}</span></div>`;
 
-  // Confidence reflects how complete the evidence is (which sources answered),
-  // separate from the signal score (how adverse the findings are).
   function sourcesLine(meta) {
     if (!meta) return '';
-    const list = meta.sources.map(s => {
-      const color = s.ok === null ? 'var(--text-3)' : s.ok ? 'var(--green)' : 'var(--red)';
-      const mark = s.ok === null ? '—' : s.ok ? '✓' : '✕';
-      return `<span style="color:${color}">${esc(s.name)} ${mark}</span>`;
-    }).join('<span style="color:var(--text-3)"> · </span>');
-    return `<div class="intel-sources" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px;font-size:11px">
+    const list = meta.sources.map((s, i) => html`${i ? ' · ' : ''}<span class="intel-src ${s.ok === null ? 'na' : s.ok ? 'ok' : 'fail'}">${s.name} ${s.ok === null ? '—' : s.ok ? '✓' : '✕'}</span>`);
+    return html`<div class="intel-sources">
       <span class="alert-badge ${meta.confidence.cls}">${meta.confidence.label}</span>
-      <span style="color:var(--text-3)">sources: ${list}</span></div>`;
+      <span class="intel-src-list">sources: ${list}</span></div>`;
   }
 
   function verdictBanner(v, signals, meta) {
     const ev = signals.filter(x => x.w > 0);
-    return `
+    return html`
       <div class="intel-verdict ${v.cls}">
-        <div class="intel-verdict-head"><span class="alert-badge ${v.cls}">${v.label}</span><span class="intel-score">signal score ${v.score}</span><button class="panel-btn intel-explain-btn" id="intel-explain" style="margin-left:auto" title="AI plain-English explanation — needs a Claude API key (Settings → AI Assistant)">✦ Explain</button></div>
+        <div class="intel-verdict-head"><span class="alert-badge ${v.cls}">${v.label}</span><span class="intel-score">signal score ${v.score}</span><button class="panel-btn intel-explain-btn" id="intel-explain" title="AI plain-English explanation — needs a Claude API key (Settings → AI Assistant)">✦ Explain</button></div>
         ${sourcesLine(meta)}
-        ${ev.length ? `<ul class="intel-evidence">${ev.map(x => `<li>${esc(x.t)}</li>`).join('')}</ul>` : '<div class="intel-noev">No adverse signals in any queried source.</div>'}
+        ${ev.length ? html`<ul class="intel-evidence">${ev.map(x => html`<li>${x.text}</li>`)}</ul>` : noev('No adverse signals in any queried source.')}
         <div class="intel-caveat">${CAVEAT}</div>
       </div>`;
   }
 
+  const pivotBtn = (page, input, btn, value, label) =>
+    html`<button class="ioc-pivot" data-pivot-page="${page}" data-pivot-input="${input}" data-pivot-btn="${btn}" data-pivot-val="${value}">${label}</button> `;
+
   function pivots(type, value) {
-    const v = encodeURIComponent(value);
+    const v = enc(value);
     const ext = {
       ip: [['VirusTotal', `https://www.virustotal.com/gui/ip-address/${v}`], ['AbuseIPDB', `https://www.abuseipdb.com/check/${v}`], ['Shodan', `https://www.shodan.io/host/${v}`]],
       domain: [['VirusTotal', `https://www.virustotal.com/gui/domain/${v}`], ['urlscan.io', `https://urlscan.io/search/#${v}`]],
       hash: [['VirusTotal', `https://www.virustotal.com/gui/file/${v}`], ['MalwareBazaar', `https://bazaar.abuse.ch/browse.php?search=hash%3A${v}`]],
     }[type] || [];
-    const internal = {
-      ip: `<button class="ioc-pivot" data-pivot-page="ips" data-pivot-input="ip-input" data-pivot-btn="lookup-btn" data-pivot-val="${esc(value)}">IP Lookup</button>
-           <button class="ioc-pivot" data-pivot-page="asn" data-pivot-input="asn-input" data-pivot-btn="asn-lookup-btn" data-pivot-val="${esc(value)}">ASN</button>
-           <button class="ioc-pivot" data-block-ip="${esc(value)}">Block</button>`,
-      domain: `<button class="ioc-pivot" data-pivot-page="dns" data-pivot-input="dns-input" data-pivot-btn="dns-lookup-btn" data-pivot-val="${esc(value)}">DNS</button>
-               <button class="ioc-pivot" data-pivot-page="whois" data-pivot-input="whois-input" data-pivot-btn="whois-lookup-btn" data-pivot-val="${esc(value)}">WHOIS</button>`,
-      hash: '',
-    }[type] || '';
-    return `<div class="intel-pivots">${internal}
-      ${ext.map(([n, u]) => `<a class="ioc-pivot" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}
-      <button class="ioc-copy" data-copy="${esc(value)}">Copy</button></div>`;
+    const internal = type === 'ip'
+      ? [pivotBtn('ips', 'ip-input', 'lookup-btn', value, 'IP Lookup'), pivotBtn('asn', 'asn-input', 'asn-lookup-btn', value, 'ASN'),
+         html`<button class="ioc-pivot" data-block-ip="${value}">Block</button>`]
+      : type === 'domain'
+        ? [pivotBtn('dns', 'dns-input', 'dns-lookup-btn', value, 'DNS'), pivotBtn('whois', 'whois-input', 'whois-lookup-btn', value, 'WHOIS')]
+        : [];
+    return html`<div class="intel-pivots">${internal}
+      ${ext.map(([n, u]) => html`<a class="ioc-pivot" href="${safeUrl(u)}" target="_blank" rel="noopener">${n} ↗</a>`)}
+      <button class="ioc-copy" data-copy="${value}">Copy</button></div>`;
   }
 
   // ── Single-indicator enrichment ───────────────────
   async function enrichIP(ip, out) {
-    const [g, idb, asn, tor, rdns] = await Promise.all([
-      geo(ip), internetdb(ip), asnInfo(ip), torCheck(ip), reverseDNS(ip),
-    ]);
-    const signals = ipSignals(idb, tor, rdns);
-    const v = verdictFrom(signals);
+    const evd = await gatherIP(ip);
+    const { g, idb, asn, tor, rdns } = evd;
+    const { verdict: v, signals, meta } = scoreFromEvidence(evd);
     const ports = idb?.ports || [];
     const vulns = idb?.vulns || [];
     lastEvidence = { kind: 'ip', value: ip, text: [
-      `Exposure verdict: ${v.label} (signal score ${v.score})`,
-      signals.filter(x => x.w > 0).length ? 'Signals:\n' + signals.filter(x => x.w > 0).map(x => '- ' + x.t).join('\n') : 'Signals: none',
+      ...evidenceLines(v, signals),
       g?.ok ? `Geolocation: ${[g.city, g.country].filter(Boolean).join(', ') || '?'}; ISP ${g.isp || '?'}` : 'Geolocation: unavailable',
       asn?.data?.asns?.length ? `ASN: AS${asn.data.asns[0]}${asn.data.prefix ? ' (' + asn.data.prefix + ')' : ''}` : '',
       `Reverse DNS: ${rdns || 'none'}`,
@@ -181,126 +221,124 @@
       `Hostnames: ${(idb?.hostnames || []).slice(0, 5).join(', ') || 'none'}`,
       tor?.relays?.length ? 'Tor: active relay' : 'Tor: not a known relay',
     ].filter(Boolean).join('\n') };
-    // Attribution: which sources answered → confidence in the exposure picture.
-    const ipCore = [!!g, idb !== null, !!asn, tor !== null].filter(Boolean).length;
-    const meta = {
-      confidence: idb === null ? { label: 'LOW CONFIDENCE', cls: 'warn' }
-        : ipCore >= 3 ? { label: 'HIGH CONFIDENCE', cls: 'success' }
-        : { label: 'MEDIUM CONFIDENCE', cls: 'info' },
-      sources: [
-        { name: 'ipwho.is', ok: !!(g && g.ok) },
-        { name: 'InternetDB', ok: idb !== null },
-        { name: 'RIPE', ok: !!asn },
-        { name: 'Tor', ok: tor !== null },
-      ],
-    };
-    out.innerHTML = `
+    const network = [
+      asn?.data?.asns?.length ? kv('ASN', 'AS' + asn.data.asns[0]) : '',
+      kv('Prefix', asn?.data?.prefix || ''),
+      kv('Reverse DNS', rdns || '—'),
+    ].filter(Boolean);
+    setHTML(out, html`
       ${verdictBanner(v, signals, meta)}
       ${pivots('ip', ip)}
       <div class="intel-grid">
         ${card('Geolocation', g?.ok
-          ? kv('Location', esc([g.city, g.country].filter(Boolean).join(', '))) + kv('ISP', esc(g.isp))
-          : '<div class="intel-noev">unavailable</div>')}
-        ${card('Network', (asn?.data?.asns?.length ? kv('ASN', 'AS' + esc(String(asn.data.asns[0]))) : '') + kv('Prefix', esc(asn?.data?.prefix || '')) + kv('Reverse DNS', esc(rdns || '—')) || '<div class="intel-noev">unavailable</div>')}
+          ? [kv('Location', [g.city, g.country].filter(Boolean).join(', ')), kv('ISP', g.isp)]
+          : noev('unavailable'))}
+        ${card('Network', network.length ? network : noev('unavailable'))}
         ${card('Exposure (InternetDB)', idb && !idb.__notFound
-          ? kv('Open ports', ports.length ? ports.map(p => `<span class="mono">${esc(String(p))}</span>`).join(' ') : 'none known')
-            + kv('CVEs', vulns.length ? vulns.slice(0, 6).map(c => `<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c)}" target="_blank" rel="noopener">${esc(c)}</a>`).join(' ') + (vulns.length > 6 ? ` +${vulns.length - 6} more` : '') : 'none known')
-            + kv('Tags', (idb.tags || []).map(esc).join(', ') || '—')
-            + kv('Hostnames', (idb.hostnames || []).slice(0, 3).map(esc).join(', ') || '—')
-          : '<div class="intel-noev">not in InternetDB (no known exposure)</div>')}
-        ${card('Tor', tor?.relays?.length ? kv('Relay', 'yes — ' + esc(tor.relays[0].n || 'unnamed')) : '<div class="intel-noev">not a known Tor relay</div>')}
-      </div>`;
+          ? [
+            kv('Open ports', ports.length ? ports.map(p => html`<span class="mono">${p}</span> `) : 'none known'),
+            kv('CVEs', vulns.length
+              ? html`${vulns.slice(0, 6).map(c => html`<a href="${safeUrl('https://nvd.nist.gov/vuln/detail/' + enc(c))}" target="_blank" rel="noopener">${c}</a> `)}${vulns.length > 6 ? ` +${vulns.length - 6} more` : ''}`
+              : 'none known'),
+            kv('Tags', (idb.tags || []).join(', ') || '—'),
+            kv('Hostnames', (idb.hostnames || []).slice(0, 3).join(', ') || '—'),
+          ]
+          : noev('not in InternetDB (no known exposure)'))}
+        ${card('Tor', tor?.relays?.length ? kv('Relay', 'yes — ' + (tor.relays[0].n || 'unnamed')) : noev('not a known Tor relay'))}
+      </div>`);
   }
 
   async function enrichDomain(domain, out) {
-    const [a, aaaa, ns, mxr, txtr, reg] = await Promise.all([
-      dnsQ(domain, 'A'), dnsQ(domain, 'AAAA'), dnsQ(domain, 'NS'), dnsQ(domain, 'MX'), dnsQ(domain, 'TXT'), rdap(domain),
+    const [a, aaaa, ns, mxr, txtr, rd] = await Promise.all([
+      dnsQ(domain, 'A'), dnsQ(domain, 'AAAA'), dnsQ(domain, 'NS'), dnsQ(domain, 'MX'), dnsQ(domain, 'TXT'), root.SentinelRDAP.domain(domain),
     ]);
     const ips = [...(a?.Answer || []), ...(aaaa?.Answer || [])].filter(r => r.type === 1 || r.type === 28).map(r => r.data);
     const mx = mxr === null ? null : (mxr?.Answer || []).map(r => r.data);
     const txt = txtr === null ? null : (txtr?.Answer || []).map(r => r.data);
-    // registration date → age
+    // registration date → age; a failed lookup carries an honest reason
+    const rdapAnswered = rd.ok || (rd.reason === 'not-found' && rd.registrable !== false);
     let ageDays = null, regDate = null;
-    const ev = reg?.events?.find(e => e.eventAction === 'registration');
-    if (ev?.eventDate) { regDate = ev.eventDate.slice(0, 10); ageDays = Math.floor((Date.now() - Date.parse(ev.eventDate)) / 864e5); }
+    const registered = rd.ok ? root.SentinelRDAP.summarize(rd.data).registered : null;
+    const regMs = registered ? Date.parse(registered) : NaN;
+    if (Number.isFinite(regMs)) { regDate = registered.slice(0, 10); ageDays = Math.floor((Date.now() - regMs) / 864e5); }
+    const regNote = rd.ok ? 'The registry record has no registration date.' : root.SentinelRDAP.reason(rd);
     // pivot up to 3 resolved v4 IPs through InternetDB
     const pivotIPs = ips.filter(i => RE.ipv4.test(i)).slice(0, 3);
     const idbs = await Promise.all(pivotIPs.map(internetdb));
     const resolvedVulns = idbs.reduce((n, d) => n + (d?.vulns?.length || 0), 0);
     const signals = domainSignals(ageDays, mx, txt, resolvedVulns);
     const v = verdictFrom(signals);
+    const exposure = (i) => idbs[i] && !idbs[i].__notFound ? `${(idbs[i].ports || []).length} ports · ${(idbs[i].vulns || []).length} CVEs` : 'no known exposure';
+    const nsList = (ns?.Answer || []).slice(0, 4);
     lastEvidence = { kind: 'domain', value: domain, text: [
-      `Exposure verdict: ${v.label} (signal score ${v.score})`,
-      signals.filter(x => x.w > 0).length ? 'Signals:\n' + signals.filter(x => x.w > 0).map(x => '- ' + x.t).join('\n') : 'Signals: none',
+      ...evidenceLines(v, signals),
       `Resolves to: ${ips.length ? ips.slice(0, 6).join(', ') : 'does not resolve'}`,
-      regDate ? `Registered: ${regDate} (${ageDays} days ago)` : 'Registration: RDAP unavailable',
+      regDate ? `Registered: ${regDate} (${ageDays} days ago)` : `Registration: ${regNote}`,
       `MX: ${mx === null ? 'unavailable' : (mx.length ? mx.join(', ') : 'none')}`,
       `SPF: ${txt === null ? 'unavailable' : ((txt || []).some(r => /v=spf1/i.test(r)) ? 'present' : 'missing')}`,
-      pivotIPs.length ? 'Resolved-host exposure:\n' + pivotIPs.map((ip, i) => `- ${ip}: ${idbs[i] && !idbs[i].__notFound ? `${(idbs[i].ports || []).length} ports, ${(idbs[i].vulns || []).length} CVEs` : 'no known exposure'}`).join('\n') : '',
-      `Name servers: ${(ns?.Answer || []).slice(0, 4).map(r => r.data).join(', ') || 'unavailable'}`,
+      pivotIPs.length ? 'Resolved-host exposure:\n' + pivotIPs.map((ip, i) => `- ${ip}: ${exposure(i).replace(' · ', ', ')}`).join('\n') : '',
+      `Name servers: ${nsList.map(r => r.data).join(', ') || 'unavailable'}`,
     ].filter(Boolean).join('\n') };
     const dnsOk = [a, aaaa, ns, mxr, txtr].some(x => x !== null);
     const meta = {
       confidence: !dnsOk ? { label: 'LOW CONFIDENCE', cls: 'warn' }
-        : reg ? { label: 'HIGH CONFIDENCE', cls: 'success' }
+        : rdapAnswered ? { label: 'HIGH CONFIDENCE', cls: 'success' }
         : { label: 'MEDIUM CONFIDENCE', cls: 'info' },
       sources: [
         { name: 'dns.google', ok: dnsOk },
-        { name: 'RDAP', ok: !!reg },
+        { name: 'RDAP', ok: rdapAnswered },
         { name: 'InternetDB', ok: pivotIPs.length ? idbs.some(d => d !== null) : null },
       ],
     };
-    out.innerHTML = `
+    setHTML(out, html`
       ${verdictBanner(v, signals, meta)}
       ${pivots('domain', domain)}
       <div class="intel-grid">
-        ${card('Resolution', ips.length ? ips.slice(0, 6).map(i => `<div class="intel-kv"><b>IP</b><span class="mono">${esc(i)}</span></div>`).join('') : '<div class="intel-noev">does not resolve</div>')}
-        ${card('Registration', regDate ? kv('Registered', esc(regDate)) + kv('Age', `${ageDays} days`) : '<div class="intel-noev">RDAP unavailable</div>')}
-        ${card('Mail posture', (mx === null && txt === null) ? '<div class="intel-noev">unavailable</div>'
-          : kv('MX', mx?.length ? esc(mx[0]) + (mx.length > 1 ? ` +${mx.length - 1}` : '') : 'none')
-            + kv('SPF', (txt || []).some(r => /v=spf1/i.test(r)) ? 'present' : 'missing'))}
-        ${card('Resolved-host exposure', pivotIPs.length
-          ? pivotIPs.map((ip, i) => kv(esc(ip), idbs[i] && !idbs[i].__notFound ? `${(idbs[i].ports || []).length} ports · ${(idbs[i].vulns || []).length} CVEs` : 'no known exposure')).join('')
-          : '<div class="intel-noev">no IPv4 to check</div>')}
-        ${card('Name servers', (ns?.Answer || []).slice(0, 4).map(r => `<div class="intel-kv"><b>NS</b><span>${esc(r.data)}</span></div>`).join('') || '<div class="intel-noev">unavailable</div>')}
-      </div>`;
+        ${card('Resolution', ips.length ? ips.slice(0, 6).map(i => html`<div class="intel-kv"><b>IP</b><span class="mono">${i}</span></div>`) : noev('does not resolve'))}
+        ${card('Registration', regDate ? [kv('Registered', regDate), kv('Age', `${ageDays} days`)] : noev(regNote))}
+        ${card('Mail posture', (mx === null && txt === null) ? noev('unavailable')
+          : [kv('MX', mx?.length ? mx[0] + (mx.length > 1 ? ` +${mx.length - 1}` : '') : 'none'),
+             kv('SPF', (txt || []).some(r => /v=spf1/i.test(r)) ? 'present' : 'missing')])}
+        ${card('Resolved-host exposure', pivotIPs.length ? pivotIPs.map((ip, i) => kv(ip, exposure(i))) : noev('no IPv4 to check'))}
+        ${card('Name servers', nsList.length ? nsList.map(r => html`<div class="intel-kv"><b>NS</b><span>${r.data}</span></div>`) : noev('unavailable'))}
+      </div>`);
   }
 
   function enrichHash(hash, out) {
     const kind = { 32: 'MD5', 40: 'SHA-1', 64: 'SHA-256' }[hash.length];
-    out.innerHTML = `
+    setHTML(out, html`
       <div class="intel-verdict info">
         <div class="intel-verdict-head"><span class="alert-badge info">${kind} — NO KEYLESS SOURCE</span></div>
         <div class="intel-noev">Hash reputation feeds (VirusTotal, MalwareBazaar, CIRCL) all require API keys and block
         browser access — there is no honest way to check this client-side. Use the one-click pivots:</div>
       </div>
-      ${pivots('hash', hash)}`;
+      ${pivots('hash', hash)}`);
   }
 
   // ── Bulk triage (multi-line IPs) ──────────────────
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   async function bulkTriage(ips, out) {
-    out.innerHTML = `<div class="loading-row"><div class="spinner"></div><span>Triaging ${ips.length} IPs…</span></div>`;
+    setHTML(out, spinner(`Triaging ${ips.length} IPs…`));
     const rows = [];
     for (const ip of ips) {
       const [g, idb] = await Promise.all([geo(ip), internetdb(ip)]);
-      const signals = ipSignals(idb, null, undefined);
-      rows.push({ ip, g, idb, v: verdictFrom(signals) });
+      // Same scorer as scoreIP, with only geo + InternetDB gathered (pacing).
+      rows.push({ ip, g, idb, v: scoreFromEvidence({ g, idb, asn: null, tor: null, rdns: undefined }).verdict });
       await sleep(120); // gentle pacing
     }
     rows.sort((a, b) => b.v.score - a.v.score);
-    out.innerHTML = `
-      <div class="intel-bulk-head">${rows.length} IPs triaged — ranked by signal score. <span class="intel-caveat" style="display:inline">${CAVEAT}</span></div>
+    setHTML(out, html`
+      <div class="intel-bulk-head">${rows.length} IPs triaged — ranked by signal score. <span class="intel-caveat">${CAVEAT}</span></div>
       <table class="ip-table"><thead><tr><th>IP</th><th>Verdict</th><th>Country</th><th>Ports</th><th>CVEs</th><th>Tags</th><th></th></tr></thead><tbody>
-      ${rows.map(r => `<tr>
-        <td class="mono">${esc(r.ip)}</td>
+      ${rows.map(r => html`<tr>
+        <td class="mono">${r.ip}</td>
         <td><span class="alert-badge ${r.v.cls}">${r.v.label}</span></td>
-        <td>${esc(r.g?.country || '—')}</td>
+        <td>${r.g?.country || '—'}</td>
         <td class="mono">${(r.idb?.ports || []).length || '—'}</td>
         <td class="mono">${(r.idb?.vulns || []).length || '—'}</td>
-        <td style="font-size:11px">${(r.idb?.tags || []).map(esc).join(', ') || '—'}</td>
-        <td><button class="ioc-pivot" data-block-ip="${esc(r.ip)}">Block</button></td>
-      </tr>`).join('')}</tbody></table>`;
+        <td class="intel-bulk-tags">${(r.idb?.tags || []).join(', ') || '—'}</td>
+        <td><button class="ioc-pivot" data-block-ip="${r.ip}">Block</button></td>
+      </tr>`)}</tbody></table>`);
   }
 
   // ── Lookup history (recent single-indicator lookups; localStorage) ──
@@ -315,11 +353,9 @@
     const el = document.getElementById('intel-history');
     if (!el) return;
     const h = loadHist();
-    if (!h.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    if (!h.length) { el.replaceChildren(); el.style.display = 'none'; return; }
     el.style.display = 'flex';
-    el.innerHTML = '<span style="font-size:11px;color:var(--text-3);align-self:center">Recent:</span>'
-      + h.map(e => `<button class="ioc-pivot" data-hist="${esc(e.value)}" title="${esc(e.type)} — click to re-run">${esc(e.value.length > 28 ? e.value.slice(0, 26) + '…' : e.value)}</button>`).join('')
-      + '<button class="ioc-pivot" data-hist-clear="1" title="Clear history" style="opacity:.7">Clear</button>';
+    setHTML(el, html`<span class="intel-hist-label">Recent:</span>${h.map(e => html`<button class="ioc-pivot" data-hist="${e.value}" title="${e.type} — click to re-run">${e.value.length > 28 ? e.value.slice(0, 26) + '…' : e.value}</button>`)}<button class="ioc-pivot intel-hist-clear" data-hist-clear="1" title="Clear history">Clear</button>`);
   }
 
   // ── Controller ────────────────────────────────────
@@ -331,7 +367,7 @@
     if (!lines.length) return;
 
     const parsed = lines.map(detect).filter(Boolean);
-    if (!parsed.length) { out.innerHTML = '<div class="intel-noev" style="padding:20px">No recognizable indicator (IP, domain, URL, or MD5/SHA-1/SHA-256 hash).</div>'; return; }
+    if (!parsed.length) { setHTML(out, html`<div class="intel-noev intel-msg">No recognizable indicator (IP, domain, URL, or MD5/SHA-1/SHA-256 hash).</div>`); return; }
 
     const uniqIPs = [...new Set(parsed.filter(p => p.type === 'ip').map(p => p.value))];
     if (parsed.length > 1 && uniqIPs.length > 1) {
@@ -340,23 +376,25 @@
 
     const { type, value } = parsed[0];
     pushHist(type, value);
-    out.innerHTML = `<div class="loading-row"><div class="spinner"></div><span>Enriching ${esc(value)} across all sources…</span></div>`;
-    if (type === 'ip') return enrichIP(value, out);
-    if (type === 'domain') return enrichDomain(value, out);
-    if (type === 'hash') return enrichHash(value, out);
+    setHTML(out, spinner(`Enriching ${value} across all sources…`));
+    const enrich = { ip: enrichIP, domain: enrichDomain, hash: enrichHash }[type];
+    try { if (enrich) await enrich(value, out); }
+    catch (e) { console.warn('Intel enrichment failed:', e); setHTML(out, noev(`Enrichment failed for ${value}. Try again.`)); }
   }
 
   // ── AI explanation of the current single-indicator evidence (shared window.AI) ──
+  // Contract: AI.modal(title, SafeHTML) and AI.mdToHtml(md) → SafeHTML (ai.js).
   async function aiExplain() {
-    if (!window.AI || !lastEvidence) return;
+    const AI = root.AI;
+    if (!AI || !lastEvidence) return;
     const title = `AI Explanation — ${lastEvidence.value}`;
     if (!AI.requireKey()) return;
-    AI.modal(title, '<div class="loading-row"><div class="spinner"></div><span>Explaining the evidence…</span></div>');
+    AI.modal(title, spinner('Explaining the evidence…'));
     try {
       const md = await AI.explainIntel(lastEvidence.kind, lastEvidence.value, lastEvidence.text);
-      AI.modal(title, `<div class="ai-md">${AI.mdToHtml(md)}</div>`);
+      AI.modal(title, html`<div class="ai-md">${AI.mdToHtml(md)}</div>`);
     } catch (err) {
-      AI.modal(title, `<div style="color:var(--red)">${esc(err.message)}</div>`);
+      AI.modal(title, html`<div class="intel-ai-err">${err.message}</div>`);
     }
   }
 
@@ -374,8 +412,8 @@
     if (results && !document.getElementById('intel-history')) {
       const bar = document.createElement('div');
       bar.id = 'intel-history';
-      bar.setAttribute('style', 'display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px');
-      results.insertAdjacentElement('beforebegin', bar);
+      bar.className = 'intel-history';
+      results.before(bar);
       bar.addEventListener('click', (e) => {
         if (e.target.closest('[data-hist-clear]')) { localStorage.removeItem(HIST_KEY); renderHist(); return; }
         const b = e.target.closest('[data-hist]');
@@ -387,6 +425,34 @@
       renderHist();
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+
+  root.SentinelIntel = { scoreIP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { scoreFromEvidence, verdictFrom };
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ── Self-check (Node only): `node js/intel.js` ──────────
+if (typeof window === 'undefined' && typeof require !== 'undefined' && require.main === module) {
+  const assert = require('assert');
+  const { scoreFromEvidence } = module.exports;
+  const clean = scoreFromEvidence({ g: { ok: true }, idb: { ports: [443], vulns: [], tags: [] }, asn: {}, tor: { relays: [] }, rdns: 'a.example' });
+  assert.deepStrictEqual(clean.verdict, { label: 'NO ADVERSE FINDINGS', cls: 'success', score: 0 });
+  assert.strictEqual(clean.meta.confidence.label, 'HIGH CONFIDENCE');
+  const bad = scoreFromEvidence({ g: { ok: true }, idb: { ports: [3389, 22], vulns: ['CVE-1'], tags: ['vpn'] }, asn: null, tor: { relays: [{}] }, rdns: null });
+  assert.strictEqual(bad.verdict.cls, 'danger');
+  assert.strictEqual(bad.verdict.score, 3 + 2 + 1 + 2);
+  assert.ok(bad.signals.every(s => typeof s.text === 'string' && typeof s.w === 'number'), 'signals are {w, text}');
+  assert.ok(bad.signals.some(s => s.text === 'no reverse DNS' && s.w === 0));
+  assert.strictEqual(scoreFromEvidence({ g: { ok: false }, idb: null, asn: null, tor: null }).meta.confidence.label, 'LOW CONFIDENCE');
+  const unv = scoreFromEvidence({ g: { ok: true }, idb: null, asn: {}, tor: { relays: [] }, rdns: 'a.example' });
+  assert.deepStrictEqual(unv.verdict, { label: 'UNVERIFIED (sources unavailable)', cls: 'warn', score: 0 }, 'failed InternetDB never reads clean');
+  assert.strictEqual(scoreFromEvidence({ g: {}, idb: null, asn: null, tor: null }).verdict.cls, 'warn', 'bulk-triage shape too');
+  const nf = scoreFromEvidence({ g: { ok: true }, idb: { __notFound: true }, asn: {}, tor: { relays: [] }, rdns: null });
+  assert.strictEqual(nf.verdict.label, 'NO ADVERSE FINDINGS', 'InternetDB 404 is a valid answer');
+  assert.strictEqual(scoreFromEvidence({ g: {}, idb: { tags: ['eol-product'] }, asn: null, tor: null }).verdict.label, 'LOW SIGNALS');
+  assert.strictEqual(scoreFromEvidence({ g: {}, idb: { ports: [21] }, asn: null, tor: null }).verdict.label, 'SUSPICIOUS');
+  console.log('intel.js self-check ok');
+}

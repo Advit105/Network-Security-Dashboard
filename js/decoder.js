@@ -57,6 +57,24 @@
     return `${d.toISOString()}  (local: ${d.toLocaleString()}, ${unit[0]}${unit[1]} ${rel < 0 ? 'ago' : 'from now'})`;
   }
 
+  // Pure entity decoder (no HTML parser, so no DOM sink): numeric entities
+  // plus the named ones that show up in payloads.
+  // ponytail: ~30 named entities, not the full 2,231-entry HTML table; unknown names stay as-is.
+  const NAMED = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', tab: '\t', newline: '\n',
+    colon: ':', sol: '/', bsol: '\\', lpar: '(', rpar: ')', lsqb: '[', rsqb: ']', lcub: '{', rcub: '}',
+    semi: ';', comma: ',', period: '.', excl: '!', quest: '?', num: '#', percnt: '%', equals: '=',
+    plus: '+', grave: '`', Hat: '^', lowbar: '_', verbar: '|', ast: '*', dollar: '$', commat: '@',
+    copy: '\u00a9', reg: '\u00ae', trade: '\u2122', hellip: '\u2026', mdash: '\u2014', ndash: '\u2013',
+  };
+  function decodeEntities(t) {
+    return t.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g, (m, dec10, hex, name) => {
+      if (name) return Object.prototype.hasOwnProperty.call(NAMED, name) ? NAMED[name] : m;
+      const cp = dec10 ? parseInt(dec10, 10) : parseInt(hex, 16);
+      return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : '\ufffd';
+    });
+  }
+
   // ── operations ────────────────────────────────────
   // Each op: id, label, group, run(text) → string (may throw with a friendly message)
   const OPS = [
@@ -79,11 +97,7 @@
         try { return decodeURIComponent(t.replace(/\+/g, '%20')); }
         catch { throw 'Malformed percent-encoding.'; }
       } },
-    { id: 'htmld', label: 'HTML Entities →', group: 'decode', run: (t) => {
-        const el = document.createElement('textarea');
-        el.innerHTML = t.replace(/</g, '&lt;'); // neutralize tags, keep entities
-        return el.value;
-      } },
+    { id: 'htmld', label: 'HTML Entities →', group: 'decode', run: decodeEntities },
     { id: 'jwt', label: 'JWT Decode', group: 'decode', run: (t) => {
         const parts = t.trim().split('.');
         if (parts.length !== 3) throw 'Not a JWT (expected three dot-separated Base64URL parts).';
@@ -181,6 +195,9 @@
     return `── DETECTED: ${steps.join(' → ')} ──\n\n${cur}`;
   }
 
+  if (typeof module !== 'undefined' && module.exports) module.exports = { decodeEntities, opById };
+  if (typeof document === 'undefined') return;
+
   // ── UI wiring ─────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     const input   = document.getElementById('dec-input');
@@ -195,11 +212,11 @@
 
     // Build the operation chip rows
     const groups = [['auto', 'AUTO'], ['decode', 'DECODE'], ['encode', 'ENCODE']];
-    opsWrap.innerHTML = groups.map(([g, label]) => `
+    setHTML(opsWrap, html`${groups.map(([g, label]) => html`
       <div class="dec-op-row">
         <span class="dec-op-group">${label}</span>
-        ${OPS.filter((o) => o.group === g).map((o) => `<button class="dec-op" data-op="${o.id}">${o.label}</button>`).join('')}
-      </div>`).join('');
+        ${OPS.filter((o) => o.group === g).map((o) => html`<button class="dec-op" data-op="${o.id}">${o.label}</button>`)}
+      </div>`)}`);
 
     async function run(opId) {
       const op = opById[opId];
@@ -218,6 +235,7 @@
         output.textContent = result;
         status.textContent = `${op.label} · ${result.length} chars`;
         status.className = 'alert-badge success';
+        copyBtn.classList.remove('is-hidden'); chainBtn.classList.remove('is-hidden');
         copyBtn.style.display = chainBtn.style.display = '';
       } catch (e) {
         output.textContent = '';
@@ -263,3 +281,15 @@
     });
   });
 })();
+
+// ── Self-check (Node only): `node js/decoder.js` ──────
+if (typeof window === 'undefined' && typeof require !== 'undefined' && require.main === module) {
+  const assert = require('assert');
+  const { decodeEntities: de, opById: ops } = module.exports;
+  assert.strictEqual(de('&lt;script&gt;alert(&quot;x&#39;&#x29;&lt;/script&gt;'), '<script>alert("x\')</script>');
+  assert.strictEqual(de('a&amp;b &nbsp; &copy; &#128512; &bogus; & x'), 'a&b \u00a0 \u00a9 \u{1F600} &bogus; & x');
+  assert.strictEqual(de('&#0; &#xD800; &#1114112;'), '\ufffd \ufffd \ufffd', 'invalid code points become U+FFFD');
+  assert.strictEqual(de('&ltx'), '&ltx', 'unknown name without semicolon stays');
+  assert.strictEqual(ops.htmld.run('&lt;b&gt;'), '<b>');
+  console.log('decoder.js self-check ok');
+}

@@ -35,13 +35,13 @@
 
     try {
       // network-info is the anchor; the other two enrich it
-      const net = await jget(`${RS}/network-info/data.json?resource=${ip}`);
+      const net = await jget(`${RS}/network-info/data.json?resource=${ip}&sourceapp=sentinelx`);
       const asn = (net.asns && net.asns[0]) || null;
       const prefix = net.prefix || '—';
 
       const [overview, abuse] = await Promise.all([
-        asn ? jget(`${RS}/as-overview/data.json?resource=AS${asn}`).catch(() => null) : null,
-        jget(`${RS}/abuse-contact-finder/data.json?resource=${ip}`).catch(() => null),
+        asn ? jget(`${RS}/as-overview/data.json?resource=AS${encodeURIComponent(asn)}&sourceapp=sentinelx`).catch(() => null) : null,
+        jget(`${RS}/abuse-contact-finder/data.json?resource=${ip}&sourceapp=sentinelx`).catch(() => null),
       ]);
 
       hide('asn-loading');
@@ -64,16 +64,18 @@
     const abuseList = d.abuse?.abuse_contacts || [];
     const abuseWrap = $('asn-abuse');
     if (abuseList.length) {
-      abuseWrap.innerHTML = abuseList.map(a => `
+      // RIPEstat contacts are external data: escaped by the html tag, and the
+      // mailto link is built from encoded parts and checked by safeUrl.
+      setHTML(abuseWrap, html`${abuseList.map(a => html`
         <div class="asn-abuse-row">
-          <span class="mono" style="color:var(--amber-ink)">${escHtml(a)}</span>
-          <div style="display:flex;gap:6px">
-            <button class="ioc-copy" data-copy="${escHtml(a)}">Copy</button>
-            <a class="ioc-copy" style="text-decoration:none" href="mailto:${encodeURIComponent(a)}?subject=Abuse%20report%20for%20${ip}&body=Hello%2C%0A%0AWe%20observed%20abusive%20activity%20from%20${ip}%20(prefix%20${encodeURIComponent(d.prefix)}).%0A">Report</a>
+          <span class="mono asn-email">${a}</span>
+          <div class="asn-actions">
+            <button class="ioc-copy" data-copy="${a}">Copy</button>
+            <a class="ioc-copy asn-report" href="${safeUrl(`mailto:${encodeURIComponent(a)}?subject=Abuse%20report%20for%20${encodeURIComponent(ip)}&body=Hello%2C%0A%0AWe%20observed%20abusive%20activity%20from%20${encodeURIComponent(ip)}%20(prefix%20${encodeURIComponent(d.prefix)}).%0A`)}">Report</a>
           </div>
-        </div>`).join('');
+        </div>`)}`);
     } else {
-      abuseWrap.innerHTML = '<span class="exposure-none">No published abuse contact for this range.</span>';
+      setHTML(abuseWrap, html`<span class="exposure-none">No published abuse contact for this range.</span>`);
     }
 
     // Cross-link to the existing IP geo/exposure lookup
@@ -85,7 +87,7 @@
     show('asn-result');
   }
 
-  function show(id) { const e = $(id); if (e) e.style.display = e.classList.contains('loading-row') ? 'flex' : ''; }
+  function show(id) { const e = $(id); if (e) { e.classList.remove('is-hidden'); e.style.display = e.classList.contains('loading-row') ? 'flex' : ''; } }
   function hide(id) { const e = $(id); if (e) e.style.display = 'none'; }
   function showError(msg) { $('asn-error-msg').textContent = msg; show('asn-error'); }
 

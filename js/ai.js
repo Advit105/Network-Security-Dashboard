@@ -22,36 +22,40 @@
   const wrap = (s) => `<untrusted_data>\n${String(s ?? '').replace(/<\/?untrusted_data>/gi, '')}\n</untrusted_data>`;
 
   // ── Pure helpers (defined first so the Node self-check can reach them) ──
-  const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // Tiny markdown → safe HTML. Escapes first, then whitelists a few marks —
-  // the model output is untrusted, so nothing it emits can inject HTML.
+  // Tiny markdown → html`` output. The model output is untrusted: every text
+  // piece goes through the html tag (escaped), and only these fixed tags are
+  // ever emitted, so nothing it writes can inject markup.
+  function inline(s) {
+    const out = [];
+    let last = 0;
+    for (const m of s.matchAll(/\*\*(.+?)\*\*|`([^`]+?)`/g)) {
+      out.push(s.slice(last, m.index));
+      out.push(m[1] != null ? html`<strong>${inline(m[1])}</strong>` : html`<code>${m[2]}</code>`);
+      last = m.index + m[0].length;
+    }
+    out.push(s.slice(last));
+    return out;
+  }
+  const HEADING = {   // downshift: # → <h2>, ## → <h3> …
+    2: (x) => html`<h2>${x}</h2>`, 3: (x) => html`<h3>${x}</h3>`,
+    4: (x) => html`<h4>${x}</h4>`, 5: (x) => html`<h5>${x}</h5>`,
+  };
   function mdToHtml(md) {
-    const inline = (s) => s
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+?)`/g, '<code>$1</code>');
-    let html = '', inList = false;
-    for (const raw of escapeHtml(md).split('\n')) {
+    const blocks = [];
+    let list = null;
+    const flush = () => { if (list) { blocks.push(html`<ul>${list}</ul>`); list = null; } };
+    for (const raw of String(md ?? '').split('\n')) {
       const line = raw.trimEnd();
       const h = line.match(/^(#{1,4})\s+(.*)/);
       const b = line.match(/^[-*]\s+(.*)/);
-      if (h) {
-        if (inList) { html += '</ul>'; inList = false; }
-        const lvl = Math.min(h[1].length + 1, 6);   // downshift: ## → <h3>
-        html += `<h${lvl}>${inline(h[2])}</h${lvl}>`;
-      } else if (b) {
-        if (!inList) { html += '<ul>'; inList = true; }
-        html += `<li>${inline(b[1])}</li>`;
-      } else if (!line.trim()) {
-        if (inList) { html += '</ul>'; inList = false; }
-      } else {
-        if (inList) { html += '</ul>'; inList = false; }
-        html += `<p>${inline(line)}</p>`;
-      }
+      if (h) { flush(); blocks.push(HEADING[h[1].length + 1](inline(h[2]))); }
+      else if (b) { (list ??= []).push(html`<li>${inline(b[1])}</li>`); }
+      else if (!line.trim()) flush();
+      else { flush(); blocks.push(html`<p>${inline(line)}</p>`); }
     }
-    if (inList) html += '</ul>';
-    return html;
+    flush();
+    return html`${blocks}`;
   }
 
   // Response body → text. Refusals and truncation become readable errors
@@ -181,36 +185,21 @@
       return complete(system, wrap(evidenceText));
     }
 
-    // ── Reusable modal (single overlay, content replaced on each call) ──
-    const MODAL_STYLE =
-      '.ai-md{color:var(--text-1);line-height:1.55;font-size:14px}' +
-      '.ai-md h2,.ai-md h3,.ai-md h4{color:var(--text-1);margin:14px 0 6px}' +
-      '.ai-md h2{font-size:16px}.ai-md h3{font-size:14px;color:var(--text-2)}.ai-md h4{font-size:13px;color:var(--text-2)}' +
-      '.ai-md p{margin:8px 0}.ai-md ul{margin:6px 0 10px;padding-left:20px}.ai-md li{margin:3px 0}' +
-      '.ai-md code{font-family:var(--f-mono);background:var(--bg-card);padding:1px 5px;border-radius:4px;font-size:12px}' +
-      '.ai-md strong{color:var(--text-1)}';
-
-    function modal(title, html) {
-      if (!document.getElementById('ai-style')) {
-        const st = document.createElement('style');
-        st.id = 'ai-style';
-        st.textContent = MODAL_STYLE;
-        document.head.appendChild(st);
-      }
+    // ── Reusable modal (single overlay, content replaced on each call).
+    //    body must be html`` output (setHTML refuses plain strings). Styles: .ai-modal* in style.css.
+    function modal(title, body) {
       let ov = document.getElementById('ai-modal');
       if (!ov) {
         ov = document.createElement('div');
         ov.id = 'ai-modal';
-        // z-index one below the toast layer (9999) so errors stay visible.
-        ov.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9998;padding:20px');
-        ov.innerHTML =
-          '<div role="dialog" aria-modal="true" aria-labelledby="ai-modal-title" style="background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;max-width:720px;width:100%;max-height:85vh;display:flex;flex-direction:column">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)">' +
-              '<span class="ai-modal-title" id="ai-modal-title" style="font-weight:600;color:var(--text-1)"></span>' +
-              '<button class="ai-modal-close" aria-label="Close" style="background:none;border:none;color:var(--text-3);font-size:22px;cursor:pointer;line-height:1">×</button>' +
-            '</div>' +
-            '<div class="ai-modal-body" style="padding:16px 18px;overflow:auto"></div>' +
-          '</div>';
+        ov.className = 'ai-modal';
+        setHTML(ov, html`<div class="ai-modal-box" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+            <div class="ai-modal-head">
+              <span class="ai-modal-title" id="ai-modal-title"></span>
+              <button class="ai-modal-close" aria-label="Close">×</button>
+            </div>
+            <div class="ai-modal-body"></div>
+          </div>`);
         document.body.appendChild(ov);
         const opener = document.activeElement;
         const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); opener?.focus?.(); };
@@ -221,11 +210,11 @@
         ov.querySelector('.ai-modal-close').focus();
       }
       ov.querySelector('.ai-modal-title').textContent = title;   // textContent → safe
-      ov.querySelector('.ai-modal-body').innerHTML = html;
+      setHTML(ov.querySelector('.ai-modal-body'), body);
       return ov;
     }
 
-    // ── Settings key UI (mirrors abuseipdb.js) ──
+    // ── Settings key UI (Settings → AI Assistant) ──
     function wireKeyUI() {
       const input = document.getElementById('ai-apikey');
       const saveBtn = document.getElementById('ai-save-key');
@@ -235,9 +224,9 @@
       const refresh = () => {
         input.value = '';
         input.placeholder = hasKey() ? 'Key set for this tab (paste a new one to replace)' : 'sk-ant-…';
-        if (status) status.innerHTML = hasKey()
-          ? '<span style="color:var(--green)">✓ Key set for this tab only, cleared when it closes</span>'
-          : '<span style="color:var(--text-3)">No key set</span>';
+        if (status) setHTML(status, hasKey()
+          ? html`<span class="ai-key-ok">✓ Key set for this tab only, cleared when it closes</span>`
+          : html`<span class="ai-key-none">No key set</span>`);
       };
       refresh();
       saveBtn?.addEventListener('click', () => {
@@ -256,13 +245,21 @@
 
   // ── Node self-check (pure logic only): node js/ai.js ──
   if (!isBrowser && typeof require !== 'undefined' && require.main === module) {
+    require('./util.js');   // defines the global html / escHtml helpers
     const assert = require('assert');
-    assert.strictEqual(escapeHtml('<b>&"\''), '&lt;b&gt;&amp;&quot;&#39;');
-    assert.ok(!mdToHtml('<script>alert(1)</script>').includes('<script>'), 'must escape tags');
-    assert.ok(mdToHtml('**x**').includes('<strong>x</strong>'), 'bold');
-    assert.ok(mdToHtml('- a\n- b').includes('<li>a</li>') && mdToHtml('- a\n- b').includes('<ul>'), 'list');
-    assert.ok(mdToHtml('## Head').includes('<h3>Head</h3>'), 'heading downshift');
-    assert.ok(mdToHtml('`c`').includes('<code>c</code>'), 'code');
+    const md = (s) => String(mdToHtml(s));
+    assert.strictEqual(escHtml('<b>&"\''), '&lt;b&gt;&amp;&quot;&#39;');
+    assert.ok(!md('<script>alert(1)</script>').includes('<script'), 'must escape tags');
+    assert.ok(md('**<script>x</script>**').includes('<strong>&lt;script&gt;'), 'escapes inside bold');
+    assert.ok(!md('`<img src=x onerror=alert(1)>`').includes('<img'), 'escapes inside code');
+    const q = md('**a" onmouseover="alert(1)** b\' c');
+    assert.ok(!q.includes('" onmouseover') && q.includes('&quot; onmouseover=&quot;') && q.includes('&#39;'), 'quotes cannot break attributes');
+    assert.ok(md('**x**').includes('<strong>x</strong>'), 'bold');
+    assert.ok(md('**a `b`**').includes('<strong>a <code>b</code></strong>'), 'code inside bold');
+    assert.ok(md('- a\n- b').includes('<ul><li>a</li><li>b</li></ul>'), 'list');
+    assert.ok(md('## Head').includes('<h3>Head</h3>'), 'heading downshift');
+    assert.ok(md('`c`').includes('<code>c</code>'), 'code');
+    assert.strictEqual(md('p1\n\n- x\ntext'), '<p>p1</p><ul><li>x</li></ul><p>text</p>', 'block structure');
     assert.strictEqual(extractText({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: ' hi ' }], stop_reason: 'end_turn' }), 'hi');
     assert.throws(() => extractText({ content: [], stop_reason: 'refusal', stop_details: { category: 'cyber' } }), /declined.*cyber/);
     assert.throws(() => extractText({ content: [], stop_reason: 'end_turn' }), /empty/);

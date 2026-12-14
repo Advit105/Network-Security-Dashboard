@@ -3,25 +3,18 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' http://localhost:8000 https://*.googleapis.com https://*.firebaseapp.com https://www.google.com https://ipwho.is https://dns.google https://internetdb.shodan.io https://crt.sh https://api.pwnedpasswords.com https://api.ipify.org https://api.first.org https://nvd.nist.gov https://services.nvd.nist.gov https://onionoo.torproject.org https://rdap.org https://stat.ripe.net https://www.abuseipdb.com https://api.anthropic.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://www.google.com https://ipwho.is https://dns.google https://internetdb.shodan.io https://crt.sh https://api.pwnedpasswords.com https://api.ipify.org https://api.first.org https://services.nvd.nist.gov https://onionoo.torproject.org https://stat.ripe.net https://api.anthropic.com https://data.iana.org https://rdap.verisign.com https://rdap.publicinterestregistry.org https://rdap.identitydigital.services https://rdap.centralnic.com https://rdap.radix.host https://pubapi.registry.google https://rdap.nominet.uk https://rdap.gmoregistry.net https://rdap.zdnsgtld.com https://tld-rdap.verisign.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SentinelX — SOC Security Dashboard</title>
     <meta name="description" content="Security operations dashboard: threat-intel enrichment, log analysis, IP and DNS lookups, and investigation cases." />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' stroke='%234589ff' stroke-width='1.75' fill='rgba(69,137,255,0.12)' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 12l2 2 4-4' stroke='%234589ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="css/style.css?v=20261212" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css?v=20261214b" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0b0e14" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
-    <!-- Ambient Kali dragon watermark — static, glow fluctuates -->
-    <div class="bg-kali" aria-hidden="true">
-        <svg viewBox="10 115 492 330" xmlns="http://www.w3.org/2000/svg"><path transform="translate(2.0107)" d="m69.929 127.71c-29.464.0337-48.949 2.4206-48.949 2.4206s107.73-5.1706 194.03 29.769c2.9338 13.122 11.759 34.976 16.513 45.481-13.602 9.4041-28.94 18.249-31.328 49.612-2.3877 31.362 24.576 58.947 58.013 59.798 31.751 1.6913 53.688 1.9323 80.277 15.718 25.38 14.034 46.192 56.794 48.251 95.252 2.2244-28.534-8.4845-89.895-58.453-108.53 69.826 12.219 75.982 63.973 75.984 63.994 0 0 5.2056-59.754-88.677-73.531-11.899-1.7458-26.947-3.0899-42.168-3.1283-75.246.99487-77.989-86.786-21.288-91.218 23.499-1.9389 51.556 10.738 78.986 23.512-.10182 3.4068.0404 6.4339 2.2787 9.2314 2.2375 2.7966 10.832 5.8474 13.579 7.4233 2.7464 1.5764 11.545 7.1715 16.937 14.189 1.1692-2.1872 10.933-8.5432 10.933-8.5432s-2.3391.0507-7.781-1.9832c-5.4426-2.0339-11.9-8.1876-12.053-8.5432-.15246-.35625-.25501-.91601 1.0169-1.1705.96572-.81305-1.2209-3.4575-2.1873-4.4232-.96572-.96636-7.4247-11.95-7.5769-12.204-.15245-.25447-.20376-.50931-.66105-.81465-1.4244-.45805-7.6799.66106-7.6799.66106s-9.6211-4.7252-12.937-14.913c.0482 1.7844-1.6497 3.734 0 7.8335-5.0162-2.122-9.325-5.7416-12.723-14.685-2.0227 5.0868 0 8.3215 0 8.3215s-11.811-3.3016-13.701-14.195c-2.0742 4.8902 0 7.8316 0 7.8316s-19.258-10.048-51.255-10.194c-21.422-1.965-25.882-39.65-23.897-45.994 0 0-30.899-16.285-91.723-23.479-22.809-2.6982-44.081-3.5238-61.76-3.5036zm71.276 32.521c-9.2697.0699-19.22.41577-29.674 1.1588-55.751 3.9628-112.04 23.477-112.04 23.477s115.18-28.98 211.77-11.971h.002l-2.512-8.1057s-27.373-4.5594-67.542-4.5594zm68.293 17.263c-9.75-.0412-40.02 1.1848-85.564 15.436-57.124 17.874-89.522 43.21-89.522 43.21s85.141-47.539 181.24-50.24l-2.7492-8.3176s-1.1564-.0779-3.4064-.0875zm62.559-.13932c26.38 10.723 49.34 24.931 67.165 44.514l.002.002 4.2794-.27998s-24.518-29.746-71.446-44.236zm74.662 61.731c.85796.17286 2.4779 3.3567 3.9644 5.6306.13054.18477.26356.38112.38886.53662.002.0138.003.0234.006.037.16796.23967.33693.4887.49774.68826.0812.47558.21641.76558-.89631.53663-.0936-.48886-.25471-.62995-.25471-.62995s-2.686-1.5982-3.5094-2.7317c-.82408-1.1335-.96948-3.1153-.56774-3.8672z"/></svg>
-    </div>
 
     <!-- Toast -->
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
@@ -30,7 +23,7 @@
     <div id="cmdk" class="cmdk-overlay">
         <div class="cmdk-box">
             <div class="cmdk-input-wrap">
-                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" style="color:var(--text-3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <svg class="u-c-text-3 u-fsh-0" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                 <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Jump to a tool or run an action…" autocomplete="off" spellcheck="false"/>
                 <kbd class="cmdk-esc">ESC</kbd>
             </div>
@@ -38,7 +31,7 @@
         </div>
     </div>
 
-    <!-- Auth Modal (login / register / MFA) -->
+    <!-- Auth modal: Google sign-in only (cloud sync is being retired) -->
     <div id="auth-modal" class="modal-overlay">
         <div class="modal-box auth-box" role="dialog" aria-modal="true" aria-labelledby="auth-title">
             <div class="modal-header">
@@ -52,54 +45,8 @@
                     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
                     <span>Continue with Google</span>
                 </button>
-                <div class="auth-divider"><span>or</span></div>
-                <div class="input-group" style="margin-bottom:12px">
-                    <label class="input-label">Email</label>
-                    <input type="email" id="auth-email" class="tool-input" placeholder="you@company.com" autocomplete="username"/>
-                </div>
-                <div class="input-group">
-                    <label class="input-label">Password</label>
-                    <input type="password" id="auth-password" class="tool-input" placeholder="••••••••••••" autocomplete="current-password"/>
-                    <div class="auth-hint" id="auth-pw-hint" style="display:none">Min 12 chars with upper, lower, number &amp; symbol.</div>
-                </div>
-                <div id="auth-error" class="auth-error" style="display:none"></div>
-                <button class="analyze-btn auth-submit" id="auth-submit" style="width:100%;margin-top:14px">Sign In</button>
-                <div class="auth-toggle">
-                    <span id="auth-toggle-text">No account?</span>
-                    <a href="#" id="auth-toggle-link">Create one</a>
-                </div>
+                <p class="auth-retire-note">Google cloud sync is being retired. You can export everything (cloud copy included) from Settings → Data Management.</p>
             </div>
-
-            <div id="auth-mfa-step" style="display:none">
-                <div class="input-group">
-                    <label class="input-label">Authenticator Code</label>
-                    <input type="text" id="auth-mfa-code" class="tool-input" placeholder="123456" inputmode="numeric" maxlength="6" style="letter-spacing:0.3em;text-align:center;font-size:16px"/>
-                </div>
-                <div id="auth-mfa-error" class="auth-error" style="display:none"></div>
-                <button class="analyze-btn" id="auth-mfa-submit" style="width:100%;margin-top:14px">Verify</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MFA enroll / disable Modal -->
-    <div id="mfa-modal" class="modal-overlay">
-        <div class="modal-box auth-box" role="dialog" aria-modal="true" aria-labelledby="mfa-modal-title">
-            <div class="modal-header">
-                <h2 class="modal-title" id="mfa-modal-title">Enable Two-Factor Authentication</h2>
-                <button id="mfa-modal-close" class="modal-close" aria-label="Close">×</button>
-            </div>
-            <div id="mfa-enroll-step">
-                <p class="auth-sub">Scan this QR code with your authenticator app (Google Authenticator, 1Password, Authy…), then enter the 6-digit code it shows.</p>
-                <div id="mfa-qr" style="display:flex;justify-content:center;margin:0 auto 10px;padding:10px;background:#fff;border-radius:8px;width:fit-content"></div>
-                <div class="auth-hint" style="text-align:center;margin-bottom:4px;user-select:all">Manual entry: <span id="mfa-secret" class="mono"></span></div>
-            </div>
-            <p class="auth-sub" id="mfa-disable-sub" style="display:none">Enter a current code from your authenticator app to turn off two-factor authentication.</p>
-            <div class="input-group" style="margin-top:10px">
-                <label class="input-label">Authenticator code</label>
-                <input type="text" id="mfa-code-input" class="tool-input" placeholder="123456" inputmode="numeric" maxlength="6" style="letter-spacing:0.3em;text-align:center;font-size:16px"/>
-            </div>
-            <div id="mfa-modal-error" class="auth-error" style="display:none"></div>
-            <button class="analyze-btn" id="mfa-modal-submit" style="width:100%;margin-top:14px">Verify &amp; Enable</button>
         </div>
     </div>
 
@@ -120,7 +67,6 @@
                 <div class="shortcut-row"><kbd>7</kbd><span>Credential Exposure</span></div>
                 <div class="shortcut-row"><kbd>8</kbd><span>CVE Feed</span></div>
                 <div class="shortcut-row"><kbd>9</kbd><span>SSL Inspector</span></div>
-                <div class="shortcut-row"><kbd>0</kbd><span>AbuseIPDB</span></div>
                 <div class="shortcut-row"><kbd>T</kbd><span>Toggle Theme</span></div>
                 <div class="shortcut-row"><kbd>?</kbd><span>Show Shortcuts</span></div>
                 <div class="shortcut-row"><kbd>Esc</kbd><span>Close / Clear</span></div>
@@ -212,10 +158,6 @@
                     <span class="nav-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                     <span class="nav-label">CVE Feed</span>
                 </a>
-                <a href="#" class="nav-item" data-page="abuseipdb">
-                    <span class="nav-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg></span>
-                    <span class="nav-label">AbuseIPDB</span>
-                </a>
                 <a href="#" class="nav-item" data-page="typosquat">
                     <span class="nav-icon"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
                     <span class="nav-label">Typosquat Scan</span>
@@ -232,7 +174,7 @@
 
             <div class="sidebar-footer">
                 <!-- Install as PWA — revealed only when the browser offers it -->
-                <button id="install-app" class="install-btn" style="display:none" aria-label="Install SentinelX as an app">
+                <button id="install-app" class="install-btn is-hidden" aria-label="Install SentinelX as an app">
                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
                     <span>Install app</span>
                 </button>
@@ -242,7 +184,7 @@
                         <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
                         <span>Sign in to sync</span>
                     </button>
-                    <div id="account-info" class="account-info" style="display:none">
+                    <div id="account-info" class="account-info is-hidden">
                         <div class="account-avatar" id="account-avatar">—</div>
                         <div class="account-meta">
                             <span class="account-email" id="account-email">—</span>
@@ -272,7 +214,7 @@
                     <span class="page-sub" id="page-sub">SentinelX · Blocklist overview</span>
                 </div>
                 <div class="topbar-right">
-                    <button class="cmdk-hint" id="cmdk-hint" aria-label="Open command palette">
+                    <button class="cmdk-hint" id="cmdk-hint" title="Open command palette">
                         <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                         Search <kbd>⌘K</kbd>
                     </button>
@@ -280,6 +222,11 @@
                     <div class="topbar-time" id="clock">--:--:--</div>
                 </div>
             </header>
+            <div class="cloud-retire" id="cloud-retire" role="status" hidden>
+                <span class="cloud-retire-text">Google cloud sync is being retired. Export your data first: the backup includes your cloud copy.</span>
+                <button class="panel-btn" type="button" data-backup="export">Export backup</button>
+                <button class="panel-btn" type="button" id="cloud-retire-dismiss">Dismiss</button>
+            </div>
 
             <!-- ════════════════════════════════
                  PAGE: DASHBOARD — SOC Layout
@@ -323,14 +270,14 @@
                 <!-- Top Threat Origins — ranked country breakdown of the blocklist -->
                 <div class="map-panel">
                     <div class="panel-header-row">
-                        <div style="display:flex;align-items:baseline;gap:10px">
+                        <div class="u-d-flex u-ai-baseline u-gap-10">
                             <span class="panel-heading">Top Threat Origins</span>
                             <span class="map-substat" id="origins-stat"></span>
                         </div>
-                        <div style="display:flex;gap:12px;align-items:center">
-                            <div style="display:flex;align-items:center;gap:5px"><div class="legend-dot" style="background:#fa4d56;width:6px;height:6px"></div><span style="font-size:10px;color:var(--text-3)">Critical</span></div>
-                            <div style="display:flex;align-items:center;gap:5px"><div class="legend-dot" style="background:#f1c21b;width:6px;height:6px"></div><span style="font-size:10px;color:var(--text-3)">Warning</span></div>
-                            <div style="display:flex;align-items:center;gap:5px"><div class="legend-dot" style="background:#4589ff;width:6px;height:6px"></div><span style="font-size:10px;color:var(--text-3)">Info</span></div>
+                        <div class="u-d-flex u-gap-12 u-ai-center">
+                            <div class="u-d-flex u-ai-center u-gap-5"><div class="legend-dot u-bg-fa4d56 u-w-6 u-h-6"></div><span class="u-fs-10 u-c-text-3">Critical</span></div>
+                            <div class="u-d-flex u-ai-center u-gap-5"><div class="legend-dot u-bg-f1c21b u-w-6 u-h-6"></div><span class="u-fs-10 u-c-text-3">Warning</span></div>
+                            <div class="u-d-flex u-ai-center u-gap-5"><div class="legend-dot u-bg-4589ff u-w-6 u-h-6"></div><span class="u-fs-10 u-c-text-3">Info</span></div>
                         </div>
                     </div>
                     <!-- Rendered dynamically by threat_origins.js -->
@@ -351,11 +298,11 @@
                             <h2 class="panel-title">Severity Mix</h2>
                             <span id="sev-total-badge" class="alert-badge info">0 blocked</span>
                         </div>
-                        <div class="donut-wrap" id="sev-donut-wrap" style="display:none">
+                        <div class="donut-wrap is-hidden" id="sev-donut-wrap">
                             <svg id="sev-donut" class="donut-svg" viewBox="0 0 42 42"></svg>
                             <div class="donut-legend" id="sev-legend"></div>
                         </div>
-                        <div id="sev-empty" style="color:var(--text-3);font-size:12px;padding:8px 0">Nothing blocked yet — the severity split of your blocklist appears here.</div>
+                        <div class="u-c-text-3 u-fs-12 u-p-8-0" id="sev-empty">Nothing blocked yet — the severity split of your blocklist appears here.</div>
                     </div>
                     <div class="panel">
                         <div class="panel-header"><h2 class="panel-title">Quick Launch</h2></div>
@@ -382,7 +329,7 @@
                             </button>
                             <button class="ql-item" data-goto="cve">
                                 <span class="ql-icon amber"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-                                <span class="ql-body"><span class="ql-name">Browse live CVEs</span><span class="ql-desc">Fresh from the NVD feed</span></span>
+                                <span class="ql-body"><span class="ql-name">Browse recent CVEs</span><span class="ql-desc">Fresh from the NVD feed</span></span>
                                 <span class="ql-arrow">→</span>
                             </button>
                             <button class="ql-item" data-goto="password">
@@ -404,23 +351,23 @@
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Paste Raw Logs</h2>
-                            <div style="display:flex;gap:8px">
+                            <div class="u-d-flex u-gap-8">
                                 <button class="panel-btn" id="load-sample-btn">Load Sample</button>
                                 <button class="panel-btn" id="clear-btn">Clear</button>
                             </div>
                         </div>
                         <textarea id="log-input" class="log-textarea" placeholder="Paste your raw log output here and click Analyze..."></textarea>
-                        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                        <div class="u-d-flex u-jc-flex-end u-mt-8">
                             <button class="analyze-btn" id="analyze-btn">Analyze Logs</button>
                         </div>
                     </div>
                     <!-- Extracted threat actors → geolocate + bulk block -->
-                    <div class="panel" id="log-actors-panel" style="display:none">
+                    <div class="panel is-hidden" id="log-actors-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Threat Actors</h2>
-                            <div style="display:flex;gap:8px;align-items:center">
+                            <div class="u-d-flex u-gap-8 u-ai-center">
                                 <span id="log-actors-count" class="alert-badge danger">0 IPs</span>
-                                <button class="analyze-btn" id="log-block-all-btn" style="padding:6px 14px">Block All</button>
+                                <button class="analyze-btn u-p-6-14" id="log-block-all-btn">Block All</button>
                             </div>
                         </div>
                         <p class="tool-desc">Public IP addresses extracted from suspicious log lines, ranked by activity. Geolocated live — block them to rank their countries in Top Threat Origins.</p>
@@ -429,10 +376,10 @@
                             <tbody id="log-actors-tbody"></tbody>
                         </table>
                     </div>
-                    <div class="panel" id="results-panel" style="display:none">
+                    <div class="panel is-hidden" id="results-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Analysis Results</h2>
-                            <div id="results-summary" style="display:flex;gap:8px"></div>
+                            <div class="u-d-flex u-gap-8" id="results-summary"></div>
                         </div>
                         <div id="results-list" class="results-list"></div>
                     </div>
@@ -479,9 +426,9 @@
                         </div>
                         <p class="tool-desc">Enter any IP address to fetch its geolocation, ISP, and threat indicators.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">IP Address</label><input type="text" id="ip-input" class="tool-input" placeholder="e.g. 45.33.32.156"/></div>
-                            <button class="analyze-btn" id="myip-btn" style="align-self:flex-end">My IP</button>
-                            <button class="analyze-btn" id="lookup-btn" style="align-self:flex-end">Lookup</button>
+                            <div class="input-group u-fx-1"><label class="input-label">IP Address</label><input type="text" id="ip-input" class="tool-input" placeholder="e.g. 45.33.32.156"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="myip-btn">My IP</button>
+                            <button class="analyze-btn u-as-flex-end" id="lookup-btn">Lookup</button>
                         </div>
                         <div class="quick-ips">
                             <span class="quick-label">Quick test:</span>
@@ -491,7 +438,7 @@
                             <button class="quick-btn" data-ip="185.220.101.5">185.220.101.5</button>
                         </div>
                     </div>
-                    <div id="ip-result-panel" style="display:none">
+                    <div class="is-hidden" id="ip-result-panel">
                         <div class="ip-result-grid">
                             <div class="panel ip-result-main">
                                 <div class="ip-result-header">
@@ -512,7 +459,7 @@
                             </div>
                             <div class="panel">
                                 <div class="panel-header"><h2 class="panel-title">Actions</h2></div>
-                                <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+                                <div class="u-d-flex u-fd-column u-gap-10 u-mt-4">
                                     <button class="action-btn danger" id="block-ip-btn">Add to Blocklist</button>
                                     <button class="action-btn warn" id="watch-ip-btn">Add to Watchlist</button>
                                     <button class="action-btn" id="copy-report-btn">Copy Report</button>
@@ -520,7 +467,7 @@
                             </div>
                         </div>
                         <!-- Shodan InternetDB exposure -->
-                        <div class="panel" id="ip-shodan-panel" style="display:none;margin-top:10px">
+                        <div class="panel is-hidden u-mt-10" id="ip-shodan-panel">
                             <div class="panel-header">
                                 <h2 class="panel-title">Exposure &amp; Attack Surface</h2>
                                 <div class="alert-badge info">Shodan InternetDB</div>
@@ -528,10 +475,10 @@
                             <div id="ip-shodan-body"></div>
                         </div>
                     </div>
-                    <div id="ip-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="ip-error-msg"></div>
+                    <div id="ip-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="ip-error-msg"></div>
                     </div>
-                    <div id="ip-loading" style="display:none" class="panel">
+                    <div id="ip-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Looking up IP...</span></div>
                     </div>
                     <div class="info-strip">
@@ -558,7 +505,7 @@
                             <div class="info-head"><span class="idot green"></span>Triage tips</div>
                             <ul class="info-list">
                                 <li><b>hosting</b><span>Datacenter ISPs often mean VPNs, proxies or bot infrastructure — not a home user</span></li>
-                                <li><b>reputation</b><span>Cross-check the score on the AbuseIPDB page before deciding</span></li>
+                                <li><b>reputation</b><span>Cross-check the IP in Threat Intel before deciding</span></li>
                                 <li><b>ports</b><span>Exposed 23 (Telnet) or 3389 (RDP) on an attacker IP is a strong compromise signal</span></li>
                             </ul>
                         </div>
@@ -574,7 +521,7 @@
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Blocklist Manager</h2>
-                            <div style="display:flex;gap:8px">
+                            <div class="u-d-flex u-gap-8">
                                 <details class="export-menu" id="export-menu">
                                     <summary class="panel-btn">Export ▾</summary>
                                     <div class="export-menu-list">
@@ -591,28 +538,28 @@
                         </div>
                         <p class="tool-desc">Add IP addresses to your blocklist. Sign in to sync it across devices; otherwise it stays local to this browser.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">IP Address</label><input type="text" id="block-ip-input" class="tool-input" placeholder="e.g. 192.168.1.104"/></div>
-                            <div class="input-group" style="flex:1.5"><label class="input-label">Reason (optional)</label><input type="text" id="block-reason-input" class="tool-input" placeholder="e.g. SSH brute force"/></div>
-                            <div class="input-group" style="max-width:130px"><label class="input-label">Severity</label>
+                            <div class="input-group u-fx-1"><label class="input-label">IP Address</label><input type="text" id="block-ip-input" class="tool-input" placeholder="e.g. 192.168.1.104"/></div>
+                            <div class="input-group u-fx-1_5"><label class="input-label">Reason (optional)</label><input type="text" id="block-reason-input" class="tool-input" placeholder="e.g. SSH brute force"/></div>
+                            <div class="input-group u-maxw-130"><label class="input-label" for="block-severity">Severity</label>
                                 <select id="block-severity" class="tool-input">
                                     <option value="danger">Critical</option>
                                     <option value="warn">Warning</option>
                                     <option value="info">Info</option>
                                 </select>
                             </div>
-                            <button class="analyze-btn" id="add-block-btn" style="align-self:flex-end">Block IP</button>
+                            <button class="analyze-btn u-as-flex-end" id="add-block-btn">Block IP</button>
                         </div>
                     </div>
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Blocked IPs</h2>
-                            <div style="display:flex;gap:8px;align-items:center">
+                            <div class="u-d-flex u-gap-8 u-ai-center">
                                 <input type="text" id="blocklist-search" class="inline-search" placeholder="Filter IPs..."/>
                                 <span id="blocklist-count" class="alert-badge info">0 entries</span>
                             </div>
                         </div>
-                        <div id="blocklist-empty" style="color:var(--text-3);font-size:12.5px;padding:14px 0;text-align:center">No IPs blocked yet.</div>
-                        <table class="ip-table" id="blocklist-table" style="display:none">
+                        <div class="u-c-text-3 u-fs-12_5 u-p-14-0 u-ta-center" id="blocklist-empty">No IPs blocked yet.</div>
+                        <table class="ip-table is-hidden" id="blocklist-table">
                             <thead><tr><th>IP Address</th><th>Reason</th><th>Severity</th><th>Added</th><th>Action</th></tr></thead>
                             <tbody id="blocklist-tbody"></tbody>
                         </table>
@@ -655,16 +602,16 @@
                         </div>
                         <p class="tool-desc">Drop a suspicious file to hash it locally (Web Crypto — nothing is uploaded), or paste an MD5 / SHA-1 / SHA-256, then pivot the hash into reputation services with one click.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1">
-                                <label class="input-label">Hash a local file</label>
-                                <input type="file" id="hashfile-input" class="tool-input" style="padding:7px"/>
+                            <div class="input-group u-fx-1">
+                                <label class="input-label" for="hashfile-input">Hash a local file</label>
+                                <input type="file" id="hashfile-input" class="tool-input u-p-7"/>
                             </div>
-                            <div class="input-group" style="flex:2">
+                            <div class="input-group u-fx-2">
                                 <label class="input-label">…or paste a hash</label>
                                 <input type="text" id="hashlookup-input" class="tool-input" placeholder="MD5 / SHA-1 / SHA-256" spellcheck="false"/>
                             </div>
                         </div>
-                        <div id="hashlookup-result" style="display:none"></div>
+                        <div class="is-hidden" id="hashlookup-result"></div>
                     </div>
                     <div class="panel">
                         <div class="panel-header">
@@ -674,34 +621,34 @@
                         <p class="tool-desc">Generate SHA-256, SHA-1, and SHA-512 hashes from any text. Hashes update live as you type.</p>
                         <div class="input-group">
                             <label class="input-label">Input Text</label>
-                            <textarea id="hash-input" class="log-textarea" style="height:90px" placeholder="Type or paste text to hash..."></textarea>
+                            <textarea id="hash-input" class="log-textarea u-h-90" placeholder="Type or paste text to hash..."></textarea>
                         </div>
-                        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+                        <div class="u-d-flex u-gap-8 u-jc-flex-end u-mt-8">
                             <button class="panel-btn" id="clear-hash-btn">Clear</button>
                             <button class="analyze-btn" id="hash-btn">Generate Hashes</button>
                         </div>
                     </div>
-                    <div class="panel" id="hash-results" style="display:none">
+                    <div class="panel is-hidden" id="hash-results">
                         <div class="panel-header"><h2 class="panel-title">Hash Results</h2></div>
                     </div>
                     <div class="panel">
                         <div class="panel-header"><h2 class="panel-title">Verify Hash</h2></div>
                         <p class="tool-desc">Check if a string matches a known hash — useful for verifying file integrity.</p>
-                        <div class="input-row" style="flex-direction:column">
+                        <div class="input-row u-fd-column">
                             <div class="input-group"><label class="input-label">Original Text</label><input type="text" id="verify-input" class="tool-input" placeholder="Enter the original text..."/></div>
                             <div class="input-row">
                                 <div class="input-group"><label class="input-label">Expected Hash</label><input type="text" id="verify-hash" class="tool-input" placeholder="Paste the hash to verify against..."/></div>
-                                <div class="input-group" style="max-width:130px"><label class="input-label">Algorithm</label>
+                                <div class="input-group u-maxw-130"><label class="input-label" for="verify-algo">Algorithm</label>
                                     <select id="verify-algo" class="tool-input">
                                         <option value="sha256">SHA-256</option>
                                         <option value="sha1">SHA-1</option>
                                         <option value="sha512">SHA-512</option>
                                     </select>
                                 </div>
-                                <button class="analyze-btn" id="verify-btn" style="align-self:flex-end">Verify</button>
+                                <button class="analyze-btn u-as-flex-end" id="verify-btn">Verify</button>
                             </div>
                         </div>
-                        <div id="verify-result" class="verify-result" style="display:none"></div>
+                        <div id="verify-result" class="verify-result is-hidden"></div>
                     </div>
                     <div class="info-strip">
                         <div class="info-tile">
@@ -746,10 +693,10 @@
                                 <input type="password" id="pw-input" class="tool-input" placeholder="Enter a password to analyze..."/>
                                 <button id="pw-show-btn" class="pw-action-btn">Show</button>
                                 <button id="pw-copy-btn" class="pw-action-btn">Copy</button>
-                                <button id="pw-gen-btn" class="analyze-btn" style="padding:8px 14px">Generate</button>
+                                <button id="pw-gen-btn" class="analyze-btn u-p-8-14">Generate</button>
                             </div>
                         </div>
-                        <div id="breach-result" class="breach-result" style="display:none"></div>
+                        <div id="breach-result" class="breach-result is-hidden"></div>
                     </div>
                     <div class="info-strip">
                         <div class="info-tile">
@@ -781,8 +728,8 @@
                         </div>
                         <p class="tool-desc">Query real DNS records for any domain. Uses Google's public DNS-over-HTTPS API — no API key required.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">Domain</label><input type="text" id="dns-input" class="tool-input" placeholder="e.g. google.com"/></div>
-                            <div class="input-group" style="max-width:130px"><label class="input-label">Record Type</label>
+                            <div class="input-group u-fx-1"><label class="input-label">Domain</label><input type="text" id="dns-input" class="tool-input" placeholder="e.g. google.com"/></div>
+                            <div class="input-group u-maxw-130"><label class="input-label" for="dns-type">Record Type</label>
                                 <select id="dns-type" class="tool-input">
                                     <option value="A">A (IPv4)</option>
                                     <option value="AAAA">AAAA (IPv6)</option>
@@ -792,10 +739,10 @@
                                     <option value="CNAME">CNAME</option>
                                 </select>
                             </div>
-                            <button class="analyze-btn" id="dns-lookup-btn" style="align-self:flex-end">Lookup</button>
-                            <button class="panel-btn" id="dns-all-btn" style="align-self:flex-end">All Records</button>
+                            <button class="analyze-btn u-as-flex-end" id="dns-lookup-btn">Lookup</button>
+                            <button class="panel-btn u-as-flex-end" id="dns-all-btn">All Records</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:8px">
+                        <div class="quick-ips u-mt-8">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-domain" data-domain="google.com">google.com</button>
                             <button class="quick-btn quick-domain" data-domain="github.com">github.com</button>
@@ -803,16 +750,16 @@
                             <button class="quick-btn quick-domain" data-domain="wikipedia.org">wikipedia.org</button>
                         </div>
                     </div>
-                    <div id="dns-loading" style="display:none" class="panel">
+                    <div id="dns-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Querying DNS records...</span></div>
                     </div>
-                    <div id="dns-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="dns-error-msg"></div>
+                    <div id="dns-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="dns-error-msg"></div>
                     </div>
-                    <div class="panel" id="dns-results-panel" style="display:none">
+                    <div class="panel is-hidden" id="dns-results-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">DNS Records</h2>
-                            <div id="dns-summary" style="display:flex;gap:8px;align-items:center"></div>
+                            <div class="u-d-flex u-gap-8 u-ai-center" id="dns-summary"></div>
                         </div>
                         <table class="ip-table">
                             <thead><tr><th>Type</th><th>Name</th><th>Value</th><th>TTL</th></tr></thead>
@@ -848,16 +795,16 @@
             </div>
 
             <!-- ════════════════════════════════
-                 PAGE: CVE LIVE FEED
+                 PAGE: CVE FEED
                  ════════════════════════════════ -->
             <div id="page-cve" class="page">
                 <div class="tool-layout">
                     <div class="panel">
                         <div class="panel-header">
-                            <h2 class="panel-title">CVE Live Feed</h2>
-                            <div style="display:flex;gap:8px;align-items:center">
-                                <span id="cve-last-updated" style="font-size:10.5px;color:var(--text-3);font-family:var(--f-mono)"></span>
-                                <select id="cve-severity-filter" class="tool-input" style="width:140px;height:28px;font-size:11px;padding:0 10px">
+                            <h2 class="panel-title">CVE Feed</h2>
+                            <div class="u-d-flex u-gap-8 u-ai-center">
+                                <span class="u-fs-10_5 u-c-text-3 u-ff-f-mono" id="cve-last-updated"></span>
+                                <select id="cve-severity-filter" aria-label="Filter by severity" class="tool-input u-w-140 u-h-28 u-fs-11 u-p-0-10">
                                     <option value="all">All Severity</option>
                                     <option value="kev">⚠ KEV (exploited)</option>
                                     <option value="critical">Critical</option>
@@ -867,18 +814,19 @@
                                 </select>
                                 <input type="text" id="cve-search" class="inline-search" placeholder="Search CVEs..." />
                                 <span id="cve-count" class="alert-badge info">0 CVEs</span>
-                                <button class="analyze-btn" id="cve-refresh-btn" style="padding:6px 14px">↻ Refresh</button>
+                                <button class="analyze-btn u-p-6-14" id="cve-refresh-btn">↻ Refresh</button>
                             </div>
                         </div>
-                        <p class="tool-desc">Real-time vulnerability feed from the National Vulnerability Database (NVD). Auto-refreshes every 5 minutes. Click any CVE to expand details.</p>
+                        <p class="tool-desc">Recent CVEs from the National Vulnerability Database (NVD), loaded when you open this page and refreshed every 5 minutes while it is open. Click any CVE to expand details.</p>
+                        <p class="tool-desc">This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
                     </div>
-                    <div id="cve-loading" style="display:none" class="panel">
+                    <div id="cve-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Fetching latest CVEs from NVD...</span></div>
                     </div>
-                    <div id="cve-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="cve-error-msg"></div>
+                    <div id="cve-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="cve-error-msg"></div>
                     </div>
-                    <div class="panel" style="padding:8px">
+                    <div class="panel u-p-8">
                         <div id="cve-feed-list" class="cve-list"></div>
                     </div>
                     <div class="info-strip">
@@ -923,10 +871,10 @@
                         </div>
                         <p class="tool-desc">Query Certificate Transparency logs for any domain. Discover all issued certificates, expiry status, CAs, and subdomains. No API key required.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">Domain</label><input type="text" id="ssl-domain-input" class="tool-input" placeholder="e.g. github.com"/></div>
-                            <button class="analyze-btn" id="ssl-lookup-btn" style="align-self:flex-end">Inspect Certs</button>
+                            <div class="input-group u-fx-1"><label class="input-label">Domain</label><input type="text" id="ssl-domain-input" class="tool-input" placeholder="e.g. github.com"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="ssl-lookup-btn">Inspect Certs</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:6px">
+                        <div class="quick-ips u-mt-6">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-ssl-domain" data-domain="google.com">google.com</button>
                             <button class="quick-btn quick-ssl-domain" data-domain="github.com">github.com</button>
@@ -934,36 +882,36 @@
                             <button class="quick-btn quick-ssl-domain" data-domain="facebook.com">facebook.com</button>
                         </div>
                     </div>
-                    <div id="ssl-loading" style="display:none" class="panel">
+                    <div id="ssl-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Querying Certificate Transparency logs...</span></div>
                     </div>
-                    <div id="ssl-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="ssl-error-msg"></div>
+                    <div id="ssl-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="ssl-error-msg"></div>
                     </div>
                     <!-- Stats Row -->
-                    <div id="ssl-stats-panel" class="kpi-row" style="display:none">
-                        <div class="kpi-card cyan" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Total Certificates</div>
-                            <div class="kpi-value" id="ssl-stat-total" style="font-size:26px">0</div>
+                    <div id="ssl-stats-panel" class="kpi-row is-hidden">
+                        <div class="kpi-card cyan u-p-12-16">
+                            <div class="kpi-label u-fs-10">Total Certificates</div>
+                            <div class="kpi-value u-fs-26" id="ssl-stat-total">0</div>
                         </div>
-                        <div class="kpi-card green" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Active</div>
-                            <div class="kpi-value" id="ssl-stat-active" style="font-size:26px">0</div>
+                        <div class="kpi-card green u-p-12-16">
+                            <div class="kpi-label u-fs-10">Active</div>
+                            <div class="kpi-value u-fs-26" id="ssl-stat-active">0</div>
                         </div>
-                        <div class="kpi-card red" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Expired</div>
-                            <div class="kpi-value" id="ssl-stat-expired" style="font-size:26px">0</div>
+                        <div class="kpi-card red u-p-12-16">
+                            <div class="kpi-label u-fs-10">Expired</div>
+                            <div class="kpi-value u-fs-26" id="ssl-stat-expired">0</div>
                         </div>
-                        <div class="kpi-card amber" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Unique CAs</div>
-                            <div class="kpi-value" id="ssl-stat-issuers" style="font-size:26px">0</div>
+                        <div class="kpi-card amber u-p-12-16">
+                            <div class="kpi-label u-fs-10">Unique CAs</div>
+                            <div class="kpi-value u-fs-26" id="ssl-stat-issuers">0</div>
                         </div>
                     </div>
                     <!-- Certs table -->
-                    <div class="panel" id="ssl-results-panel" style="display:none">
+                    <div class="panel is-hidden" id="ssl-results-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Certificates</h2>
-                            <div id="ssl-summary" style="display:flex;gap:8px"></div>
+                            <div class="u-d-flex u-gap-8" id="ssl-summary"></div>
                         </div>
                         <table class="ip-table">
                             <thead><tr><th>Common Name</th><th>Issuer (CA)</th><th>Issued</th><th>Expiry</th><th>Serial</th></tr></thead>
@@ -971,7 +919,7 @@
                         </table>
                     </div>
                     <!-- Subdomains -->
-                    <div class="panel" id="ssl-subdomains-panel" style="display:none">
+                    <div class="panel is-hidden" id="ssl-subdomains-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Discovered Subdomains</h2>
                             <span id="ssl-subdomain-count" class="alert-badge info">0 found</span>
@@ -1004,122 +952,6 @@
             </div>
 
             <!-- ════════════════════════════════
-                 PAGE: ABUSEIPDB
-                 ════════════════════════════════ -->
-            <div id="page-abuseipdb" class="page">
-                <div class="tool-layout">
-                    <div class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">AbuseIPDB — IP Reputation</h2>
-                            <div class="alert-badge danger">Threat Intel</div>
-                        </div>
-                        <p class="tool-desc">Check any IP's abuse reputation score. Get a free API key at <a href="https://www.abuseipdb.com" target="_blank" style="color:var(--cyan);text-decoration:underline">abuseipdb.com</a> (1,000 checks/day free).</p>
-                        <div class="input-row">
-                            <div class="input-group" style="flex:1">
-                                <label class="input-label">API Key</label>
-                                <div style="display:flex;gap:6px">
-                                    <input type="password" id="abuse-apikey" class="tool-input" placeholder="Paste your AbuseIPDB API key..." style="flex:1"/>
-                                    <button class="panel-btn" id="abuse-save-key" style="white-space:nowrap">Save Key</button>
-                                    <span id="abuse-key-status" style="align-self:center;font-size:11px;white-space:nowrap"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="input-row" style="margin-top:10px">
-                            <div class="input-group" style="flex:1"><label class="input-label">IP Address</label><input type="text" id="abuse-ip-input" class="tool-input" placeholder="e.g. 185.220.101.5"/></div>
-                            <button class="analyze-btn" id="abuse-check-btn" style="align-self:flex-end">Check Reputation</button>
-                        </div>
-                        <div class="quick-ips" style="margin-top:6px">
-                            <span class="quick-label">Quick test:</span>
-                            <button class="quick-btn quick-abuse-ip" data-ip="185.220.101.5">185.220.101.5</button>
-                            <button class="quick-btn quick-abuse-ip" data-ip="45.33.32.156">45.33.32.156</button>
-                            <button class="quick-btn quick-abuse-ip" data-ip="89.248.167.131">89.248.167.131</button>
-                            <button class="quick-btn quick-abuse-ip" data-ip="8.8.8.8">8.8.8.8</button>
-                        </div>
-                    </div>
-                    <div id="abuse-loading" style="display:none" class="panel">
-                        <div class="loading-row"><div class="spinner"></div><span>Checking IP reputation...</span></div>
-                    </div>
-                    <div id="abuse-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="abuse-error-msg"></div>
-                    </div>
-                    <div id="abuse-results-panel" style="display:none">
-                        <!-- Score Card -->
-                        <div class="panel" style="margin-bottom:10px">
-                            <div class="panel-header"><h2 class="panel-title">Abuse Confidence Score</h2></div>
-                            <div style="display:flex;align-items:center;gap:20px;margin-top:6px">
-                                <div style="text-align:center;min-width:100px">
-                                    <div id="abuse-score" style="font-family:var(--f-display);font-size:42px;font-weight:700;letter-spacing:-0.04em;line-height:1">0%</div>
-                                    <div id="abuse-score-label" style="font-size:11px;font-weight:700;margin-top:4px;letter-spacing:0.06em">CLEAN</div>
-                                </div>
-                                <div style="flex:1">
-                                    <div style="height:6px;background:var(--border);border-radius:4px;overflow:hidden">
-                                        <div id="abuse-score-bar" style="height:100%;width:0%;border-radius:4px;transition:width 0.6s ease,background 0.4s"></div>
-                                    </div>
-                                    <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--text-3);margin-top:4px;font-family:var(--f-mono)">
-                                        <span>Clean</span><span>Minimal</span><span>Low Risk</span><span>Suspicious</span><span>Malicious</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Details Grid -->
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-                            <div class="panel">
-                                <div class="panel-header"><h2 class="panel-title">IP Information</h2></div>
-                                <div style="display:flex;flex-direction:column;gap:10px">
-                                    <div class="ip-detail"><span class="ip-detail-label">IP Address</span><span class="ip-detail-val" id="abuse-ip-display" style="color:var(--cyan)">—</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">ISP</span><span class="ip-detail-val" id="abuse-isp">—</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Country</span><span class="ip-detail-val" id="abuse-country">—</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Usage Type</span><span class="ip-detail-val" id="abuse-usage">—</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Domain</span><span class="ip-detail-val" id="abuse-domain">—</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Whitelisted</span><span class="ip-detail-val" id="abuse-whitelist">—</span></div>
-                                </div>
-                            </div>
-                            <div class="panel">
-                                <div class="panel-header"><h2 class="panel-title">Report Statistics</h2></div>
-                                <div style="display:flex;flex-direction:column;gap:10px">
-                                    <div class="ip-detail"><span class="ip-detail-label">Total Reports</span><span class="ip-detail-val" id="abuse-total-reports" style="color:var(--red);font-size:20px;font-weight:700">0</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Distinct Reporters</span><span class="ip-detail-val" id="abuse-distinct-users">0</span></div>
-                                    <div class="ip-detail"><span class="ip-detail-label">Last Reported</span><span class="ip-detail-val" id="abuse-last-reported">—</span></div>
-                                </div>
-                                <div style="margin-top:10px">
-                                    <span class="ip-detail-label" style="margin-bottom:6px;display:block">Attack Categories</span>
-                                    <div id="abuse-categories" class="subdomain-grid"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Recent Reports -->
-                        <div class="panel" id="abuse-recent-panel" style="display:none">
-                            <div class="panel-header"><h2 class="panel-title">Recent Reports</h2></div>
-                            <div id="abuse-recent-list" class="feed-list" style="max-height:240px"></div>
-                        </div>
-                    </div>
-                    <div class="info-strip">
-                        <div class="info-tile">
-                            <div class="info-head"><span class="idot red"></span>Reading the score</div>
-                            <ul class="info-list">
-                                <li><b class="g">0 – 24</b><span>Clean or negligible — likely safe</span></li>
-                                <li><b class="a">25 – 74</b><span>Suspicious — weigh against report volume and age</span></li>
-                                <li><b class="r">75 – 100</b><span>Malicious — many admins auto-block at this level</span></li>
-                            </ul>
-                        </div>
-                        <div class="info-tile">
-                            <div class="info-head"><span class="idot amber"></span>Common report categories</div>
-                            <ul class="info-list">
-                                <li><b>ssh / brute</b><span>Password-guessing against SSH, FTP, mail logins</span></li>
-                                <li><b>port scan</b><span>Mass probing for open services</span></li>
-                                <li><b>web attack</b><span>SQL injection, XSS and exploit attempts on web apps</span></li>
-                                <li><b>phishing</b><span>Hosting or sending phishing content</span></li>
-                            </ul>
-                        </div>
-                        <div class="info-tile">
-                            <div class="info-head"><span class="idot green"></span>Key &amp; privacy</div>
-                            <p>Your API key is stored <b>only in this browser's local storage</b> and sent directly to AbuseIPDB with each check. The free tier allows <b>1,000 checks per day</b> — plenty for interactive triage.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ════════════════════════════════
                  PAGE: TYPOSQUAT / PHISHING SCANNER
                  ════════════════════════════════ -->
             <div id="page-typosquat" class="page">
@@ -1131,10 +963,10 @@
                         </div>
                         <p class="tool-desc">Generate look-alike domains an attacker might register to impersonate a brand — character swaps, homoglyphs (o→0, l→1), missing letters, extra hyphens, and alternate TLDs — then resolve each one live to find which are <strong>actually registered</strong>. All lookups run in your browser against Google's public DNS.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">Domain to protect</label><input type="text" id="typo-input" class="tool-input" placeholder="e.g. paypal.com"/></div>
-                            <button class="analyze-btn" id="typo-scan-btn" style="align-self:flex-end">Scan Variants</button>
+                            <div class="input-group u-fx-1"><label class="input-label">Domain to protect</label><input type="text" id="typo-input" class="tool-input" placeholder="e.g. paypal.com"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="typo-scan-btn">Scan Variants</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:6px">
+                        <div class="quick-ips u-mt-6">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-typo" data-domain="paypal.com">paypal.com</button>
                             <button class="quick-btn quick-typo" data-domain="google.com">google.com</button>
@@ -1142,30 +974,30 @@
                             <button class="quick-btn quick-typo" data-domain="microsoft.com">microsoft.com</button>
                         </div>
                     </div>
-                    <div id="typo-loading" style="display:none" class="panel">
+                    <div id="typo-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span id="typo-loading-msg">Generating and resolving variants…</span></div>
                         <div class="progress-bar-wrap"><div class="progress-bar-fill" id="typo-progress"></div></div>
                     </div>
-                    <div id="typo-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="typo-error-msg"></div>
+                    <div id="typo-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="typo-error-msg"></div>
                     </div>
                     <!-- Stats -->
-                    <div id="typo-stats-panel" class="kpi-row kpi-row-3" style="display:none">
-                        <div class="kpi-card cyan" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Variants Tested</div>
-                            <div class="kpi-value" id="typo-stat-total" style="font-size:26px">0</div>
+                    <div id="typo-stats-panel" class="kpi-row kpi-row-3 is-hidden">
+                        <div class="kpi-card cyan u-p-12-16">
+                            <div class="kpi-label u-fs-10">Variants Tested</div>
+                            <div class="kpi-value u-fs-26" id="typo-stat-total">0</div>
                         </div>
-                        <div class="kpi-card red" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Registered (Live)</div>
-                            <div class="kpi-value" id="typo-stat-registered" style="font-size:26px">0</div>
+                        <div class="kpi-card red u-p-12-16">
+                            <div class="kpi-label u-fs-10">Registered (Live)</div>
+                            <div class="kpi-value u-fs-26" id="typo-stat-registered">0</div>
                         </div>
-                        <div class="kpi-card green" style="padding:12px 16px">
-                            <div class="kpi-label" style="font-size:10px">Available</div>
-                            <div class="kpi-value" id="typo-stat-available" style="font-size:26px">0</div>
+                        <div class="kpi-card green u-p-12-16">
+                            <div class="kpi-label u-fs-10">Available</div>
+                            <div class="kpi-value u-fs-26" id="typo-stat-available">0</div>
                         </div>
                     </div>
                     <!-- Registered variants -->
-                    <div class="panel" id="typo-results-panel" style="display:none">
+                    <div class="panel is-hidden" id="typo-results-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Registered Look-alike Domains</h2>
                             <span id="typo-results-count" class="alert-badge danger">0 found</span>
@@ -1215,10 +1047,10 @@
                         </div>
                         <p class="tool-desc">Audit a domain's email spoofing defenses — SPF, DMARC, DKIM, MX, and DNSSEC — with live DNS queries. Everything runs in your browser against Google's public DNS.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">Domain</label><input type="text" id="email-domain-input" class="tool-input" placeholder="e.g. yourcompany.com"/></div>
-                            <button class="analyze-btn" id="email-check-btn" style="align-self:flex-end">Run Checks</button>
+                            <div class="input-group u-fx-1"><label class="input-label">Domain</label><input type="text" id="email-domain-input" class="tool-input" placeholder="e.g. yourcompany.com"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="email-check-btn">Run Checks</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:6px">
+                        <div class="quick-ips u-mt-6">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-email-domain" data-domain="google.com">google.com</button>
                             <button class="quick-btn quick-email-domain" data-domain="github.com">github.com</button>
@@ -1226,13 +1058,13 @@
                             <button class="quick-btn quick-email-domain" data-domain="example.com">example.com</button>
                         </div>
                     </div>
-                    <div id="email-loading" style="display:none" class="panel">
+                    <div id="email-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Querying DNS records...</span></div>
                     </div>
-                    <div id="email-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="email-error-msg"></div>
+                    <div id="email-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="email-error-msg"></div>
                     </div>
-                    <div class="panel" id="email-results-panel" style="display:none">
+                    <div class="panel is-hidden" id="email-results-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Findings</h2>
                             <span id="email-grade" class="alert-badge info">—</span>
@@ -1273,11 +1105,11 @@
                         </div>
                         <p class="tool-desc">Paste any threat report, phishing email, or log dump. SentinelX pulls out every indicator of compromise — IPs, domains, URLs, file hashes, CVEs, emails — and auto-refangs the "defanged" forms analysts share safely (<span class="mono">hxxp://</span>, <span class="mono">evil[.]com</span>, <span class="mono">1.2.3[.]4</span>). Nothing leaves your browser.</p>
                         <textarea id="ioc-input" class="log-textarea" placeholder="Paste threat intel, an email header, a log excerpt…"></textarea>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px">
-                            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);cursor:pointer">
+                        <div class="u-d-flex u-jc-space-between u-ai-center u-mt-8 u-fxw-wrap u-gap-8">
+                            <label class="u-d-flex u-ai-center u-gap-8 u-fs-12 u-c-text-2 u-cur-pointer">
                                 <input type="checkbox" id="ioc-defang-toggle"/> Defang output (safe to paste into tickets)
                             </label>
-                            <div style="display:flex;gap:8px">
+                            <div class="u-d-flex u-gap-8">
                                 <button class="panel-btn" id="ioc-sample-btn">Load Sample</button>
                                 <button class="panel-btn" id="ioc-clear-btn">Clear</button>
                                 <button class="analyze-btn" id="ioc-extract-btn">Extract IOCs</button>
@@ -1287,12 +1119,12 @@
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Indicators</h2>
-                            <div style="display:flex;gap:8px;align-items:center">
+                            <div class="u-d-flex u-gap-8 u-ai-center">
                                 <span id="ioc-stats" class="alert-badge info"></span>
-                                <button class="panel-btn" id="ioc-copyall-btn" style="display:none">Copy All</button>
+                                <button class="panel-btn is-hidden" id="ioc-copyall-btn">Copy All</button>
                             </div>
                         </div>
-                        <div id="ioc-empty" style="color:var(--text-3);font-size:12.5px;padding:8px 0">Paste text above and hit Extract.</div>
+                        <div class="u-c-text-3 u-fs-12_5 u-p-8-0" id="ioc-empty">Paste text above and hit Extract.</div>
                         <div id="ioc-results" class="ioc-grid"></div>
                     </div>
                     <div class="info-strip">
@@ -1313,7 +1145,7 @@
                         <div class="info-tile">
                             <div class="info-head"><span class="idot green"></span>Pivot &amp; investigate</div>
                             <ul class="info-list">
-                                <li><b>ip</b><span>Jump straight to IP Lookup, ASN or AbuseIPDB</span></li>
+                                <li><b>ip</b><span>Jump straight to IP Lookup, ASN or Threat Intel</span></li>
                                 <li><b>domain</b><span>Pivot into DNS, WHOIS or the SSL inspector</span></li>
                                 <li><b>copy</b><span>Copy one indicator, or all of them grouped</span></li>
                             </ul>
@@ -1333,9 +1165,9 @@
                             <div class="alert-badge success">100% client-side</div>
                         </div>
                         <p class="tool-desc">The everyday CyberChef ops in one panel — Base64, hex, URL, HTML entities, ROT13, JWTs, gzipped blobs, Unix timestamps, defang/refang. Hit <b>✨ Magic</b> to auto-detect and peel encoding layers, or chain operations by feeding the output back as input. Nothing leaves your browser.</p>
-                        <textarea id="dec-input" class="log-textarea" style="min-height:120px" placeholder="Paste an encoded string — a Base64 blob from a phishing page, a JWT, hex from a packet dump, an obfuscated URL…"></textarea>
+                        <textarea id="dec-input" class="log-textarea u-minh-120" placeholder="Paste an encoded string — a Base64 blob from a phishing page, a JWT, hex from a packet dump, an obfuscated URL…"></textarea>
                         <div id="dec-ops" class="dec-ops"></div>
-                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+                        <div class="u-d-flex u-jc-flex-end u-gap-8 u-mt-4">
                             <button class="panel-btn" id="dec-sample-btn">Load Sample</button>
                             <button class="panel-btn" id="dec-clear-btn">Clear</button>
                         </div>
@@ -1343,10 +1175,10 @@
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Output</h2>
-                            <div style="display:flex;gap:8px;align-items:center">
+                            <div class="u-d-flex u-gap-8 u-ai-center">
                                 <span id="dec-status" class="alert-badge info">Waiting for input…</span>
-                                <button class="panel-btn" id="dec-chain-btn" style="display:none" title="Feed this output back as input to chain another operation">↑ Use as input</button>
-                                <button class="panel-btn" id="dec-copy-btn" style="display:none">Copy</button>
+                                <button class="panel-btn is-hidden" id="dec-chain-btn" title="Feed this output back as input to chain another operation">↑ Use as input</button>
+                                <button class="panel-btn is-hidden" id="dec-copy-btn">Copy</button>
                             </div>
                         </div>
                         <pre id="dec-output" class="dec-output"></pre>
@@ -1388,13 +1220,13 @@
                         </div>
                         <p class="tool-desc">Paste the full raw headers of a suspicious email (<b>Gmail:</b> ⋮ → Show original · <b>Outlook:</b> View message source). SentinelX traces every relay hop, reads the SPF / DKIM / DMARC verdicts, checks whether they actually <i>align</i> with the From: address, and flags the classic spoofing tells. Headers never leave your browser.</p>
                         <textarea id="hdr-input" class="log-textarea" placeholder="Return-Path: <...>&#10;Received: from ... by ... ; date&#10;Authentication-Results: ...&#10;From: ...&#10;Subject: ..."></textarea>
-                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+                        <div class="u-d-flex u-jc-flex-end u-gap-8 u-mt-8">
                             <button class="panel-btn" id="hdr-sample-btn">Load Sample</button>
                             <button class="panel-btn" id="hdr-clear-btn">Clear</button>
                             <button class="analyze-btn" id="hdr-analyze-btn">Analyze Headers</button>
                         </div>
                     </div>
-                    <div id="hdr-results" style="display:none">
+                    <div class="is-hidden" id="hdr-results">
                         <div class="panel">
                             <div class="panel-header">
                                 <h2 class="panel-title">Message Summary</h2>
@@ -1431,7 +1263,7 @@
                             <div class="info-head"><span class="idot green"></span>SOC triage flow</div>
                             <ul class="info-list">
                                 <li><b>1</b><span>Verdict + red flags: is this spoofed?</span></li>
-                                <li><b>2</b><span>Pivot the origin IP into AbuseIPDB</span></li>
+                                <li><b>2</b><span>Pivot the origin IP into IP Lookup</span></li>
                                 <li><b>3</b><span>Feed body URLs to the IOC Extractor, then block</span></li>
                             </ul>
                         </div>
@@ -1451,10 +1283,10 @@
                         </div>
                         <p class="tool-desc">Look up domain registration data — registrar, creation &amp; expiry dates, status flags, nameservers, DNSSEC — via RDAP, the structured successor to WHOIS. The key SOC signal is <strong>domain age</strong>: a domain registered days ago is a classic phishing / C2 tell.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">Domain</label><input type="text" id="whois-input" class="tool-input" placeholder="e.g. example.com"/></div>
-                            <button class="analyze-btn" id="whois-lookup-btn" style="align-self:flex-end">Lookup</button>
+                            <div class="input-group u-fx-1"><label class="input-label">Domain</label><input type="text" id="whois-input" class="tool-input" placeholder="e.g. example.com"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="whois-lookup-btn">Lookup</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:6px">
+                        <div class="quick-ips u-mt-6">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-whois" data-domain="google.com">google.com</button>
                             <button class="quick-btn quick-whois" data-domain="github.com">github.com</button>
@@ -1462,14 +1294,14 @@
                             <button class="quick-btn quick-whois" data-domain="wikipedia.org">wikipedia.org</button>
                         </div>
                     </div>
-                    <div id="whois-loading" style="display:none" class="panel">
+                    <div id="whois-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Querying RDAP registry…</span></div>
                     </div>
-                    <div id="whois-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="whois-error-msg"></div>
+                    <div id="whois-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="whois-error-msg"></div>
                     </div>
-                    <div id="whois-result" style="display:none">
-                        <div class="panel ip-result-main" style="margin-bottom:10px">
+                    <div class="is-hidden" id="whois-result">
+                        <div class="panel ip-result-main u-mb-10">
                             <div class="ip-result-header">
                                 <div>
                                     <div class="ip-address-display" id="whois-domain">—</div>
@@ -1486,7 +1318,7 @@
                                 <div class="ip-detail"><span class="ip-detail-label">DNSSEC</span><span class="ip-detail-val" id="whois-dnssec">—</span></div>
                             </div>
                         </div>
-                        <div class="panel" style="margin-bottom:10px">
+                        <div class="panel u-mb-10">
                             <div class="panel-header"><h2 class="panel-title">Nameservers</h2></div>
                             <div id="whois-ns" class="subdomain-grid"></div>
                         </div>
@@ -1528,11 +1360,11 @@
                         </div>
                         <p class="tool-desc">Find who owns the network an IP lives in — the autonomous system (ASN), the covering prefix, the operator, and crucially the <strong>abuse contact</strong> to report attacks to. Powered by RIPEstat's public data API.</p>
                         <div class="input-row">
-                            <div class="input-group" style="flex:1"><label class="input-label">IP Address</label><input type="text" id="asn-input" class="tool-input" placeholder="e.g. 45.33.32.156"/></div>
-                            <button class="analyze-btn" id="asn-myip-btn" style="align-self:flex-end">My IP</button>
-                            <button class="analyze-btn" id="asn-lookup-btn" style="align-self:flex-end">Lookup</button>
+                            <div class="input-group u-fx-1"><label class="input-label">IP Address</label><input type="text" id="asn-input" class="tool-input" placeholder="e.g. 45.33.32.156"/></div>
+                            <button class="analyze-btn u-as-flex-end" id="asn-myip-btn">My IP</button>
+                            <button class="analyze-btn u-as-flex-end" id="asn-lookup-btn">Lookup</button>
                         </div>
-                        <div class="quick-ips" style="margin-top:6px">
+                        <div class="quick-ips u-mt-6">
                             <span class="quick-label">Quick test:</span>
                             <button class="quick-btn quick-asn" data-ip="45.33.32.156">45.33.32.156</button>
                             <button class="quick-btn quick-asn" data-ip="8.8.8.8">8.8.8.8</button>
@@ -1540,25 +1372,25 @@
                             <button class="quick-btn quick-asn" data-ip="185.220.101.5">185.220.101.5</button>
                         </div>
                     </div>
-                    <div id="asn-loading" style="display:none" class="panel">
+                    <div id="asn-loading" class="panel is-hidden">
                         <div class="loading-row"><div class="spinner"></div><span>Querying RIPEstat…</span></div>
                     </div>
-                    <div id="asn-error" style="display:none" class="panel">
-                        <div style="color:var(--red);font-size:12.5px;text-align:center;padding:14px" id="asn-error-msg"></div>
+                    <div id="asn-error" class="panel is-hidden">
+                        <div class="u-c-red u-fs-12_5 u-ta-center u-p-14" id="asn-error-msg"></div>
                     </div>
-                    <div id="asn-result" style="display:none">
-                        <div class="panel ip-result-main" style="margin-bottom:10px">
+                    <div class="is-hidden" id="asn-result">
+                        <div class="panel ip-result-main u-mb-10">
                             <div class="ip-result-header">
                                 <div>
                                     <div class="ip-address-display" id="asn-ip">—</div>
                                     <div class="ip-org" id="asn-holder">—</div>
                                 </div>
-                                <button class="action-btn" id="asn-pivot-ip" style="align-self:flex-start">Geolocate →</button>
+                                <button class="action-btn u-as-flex-start" id="asn-pivot-ip">Geolocate →</button>
                             </div>
                             <div class="ip-details-grid">
                                 <div class="ip-detail"><span class="ip-detail-label">ASN</span><span class="ip-detail-val" id="asn-number">—</span></div>
                                 <div class="ip-detail"><span class="ip-detail-label">Prefix</span><span class="ip-detail-val" id="asn-prefix">—</span></div>
-                                <div class="ip-detail" style="grid-column:1/-1"><span class="ip-detail-label">Announced</span><span class="ip-detail-val" id="asn-announced">—</span></div>
+                                <div class="ip-detail u-gc-1-1"><span class="ip-detail-label">Announced</span><span class="ip-detail-val" id="asn-announced">—</span></div>
                             </div>
                         </div>
                         <div class="panel">
@@ -1587,7 +1419,7 @@
                             <div class="info-head"><span class="idot green"></span>Pairs with</div>
                             <ul class="info-list">
                                 <li><b>IP Lookup</b><span>Geo, ISP and exposed ports for the same address</span></li>
-                                <li><b>AbuseIPDB</b><span>Community reputation score for the IP</span></li>
+                                <li><b>Threat Intel</b><span>Exposure, Tor and network signals for the IP in one verdict</span></li>
                                 <li><b>Blocklist</b><span>Add the IP — or its whole prefix — to your blocklist</span></li>
                             </ul>
                         </div>
@@ -1607,9 +1439,9 @@
                         </div>
                         <p class="tool-desc">Paste any indicator — IP, domain, URL, or file hash (defanged is fine) — and every keyless source is queried at once: geolocation, ASN, open ports &amp; CVEs (InternetDB), reverse DNS, Tor status, domain age, mail posture. Paste multiple IPs for a ranked bulk-triage table.</p>
                         <div class="input-group">
-                            <textarea id="intel-input" class="log-textarea" style="height:74px" placeholder="8.8.8.8 · evil-domain[.]com · https://phish.example/login · 44d88612fea8a8f36de82e1278abb02f — or one IP per line for bulk triage"></textarea>
+                            <textarea id="intel-input" class="log-textarea u-h-74" placeholder="8.8.8.8 · evil-domain[.]com · https://phish.example/login · 44d88612fea8a8f36de82e1278abb02f — or one IP per line for bulk triage"></textarea>
                         </div>
-                        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                        <div class="u-d-flex u-jc-flex-end u-mt-8">
                             <button class="analyze-btn" id="intel-run-btn">Enrich ⏎</button>
                         </div>
                     </div>
@@ -1638,35 +1470,22 @@
                  ════════════════════════════════ -->
             <div id="page-settings" class="page">
                 <div class="tool-layout">
-                    <div class="panel">
-                        <div class="panel-header"><h2 class="panel-title">Account &amp; Security</h2></div>
-                        <div id="acct-signedout">
-                            <div class="settings-row" style="border-bottom:none">
-                                <div class="settings-info"><span class="settings-label">Not signed in</span><span class="settings-desc">Sign in to manage two-factor authentication and your signed-in devices.</span></div>
-                                <button class="analyze-btn" id="acct-signin-btn">Sign In</button>
-                            </div>
-                        </div>
-                        <div id="acct-signedin" style="display:none">
-                            <div class="settings-row">
-                                <div class="settings-info"><span class="settings-label">Email</span><span class="settings-desc" id="acct-email">—</span></div>
-                            </div>
-                            <div class="settings-row">
-                                <div class="settings-info"><span class="settings-label">Two-Factor Authentication</span><span class="settings-desc" id="acct-mfa-desc">Adds a 6-digit authenticator code to every sign-in.</span></div>
-                                <button class="panel-btn" id="acct-mfa-btn">Enable 2FA</button>
-                            </div>
-                            <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">
-                                <div class="settings-info"><span class="settings-label">Signed-in Devices</span><span class="settings-desc">Every device with an active session on your account. Revoke any you don't recognize.</span></div>
-                                <div id="sessions-list"><div class="loading-row"><div class="spinner"></div><span>Loading sessions...</span></div></div>
-                            </div>
+                    <div class="panel cloud-panel" id="cloud-sync-panel">
+                        <div class="panel-header"><h2 class="panel-title">Cloud sync (being retired)</h2></div>
+                        <div class="settings-row">
+                            <div class="settings-info"><span class="settings-label" id="cloud-sync-state">Not signed in</span><span class="settings-desc">Google cloud sync is being retired. Export your data first: the backup includes your cloud copy.</span></div>
+                            <button class="panel-btn" type="button" data-backup="export">Export</button>
+                            <button class="panel-btn" type="button" id="cloud-signin">Sign in with Google</button>
+                            <button class="panel-btn" type="button" id="cloud-signout" hidden>Sign out</button>
                         </div>
                     </div>
                     <div class="panel">
                         <div class="panel-header"><h2 class="panel-title">AI Assistant (Claude)</h2></div>
-                        <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">
-                            <div class="settings-info"><span class="settings-label">Claude API Key</span><span class="settings-desc">Bring your own key to enable AI summaries, explanations and triage. Kept only for this tab (cleared when you close it) and sent directly to Anthropic. Any script running on this page could read it, so use a key with a low spend limit. Get one at <span class="mono">console.anthropic.com</span>. <span id="ai-key-status"><span style="color:var(--text-3)">No key set</span></span></span></div>
-                            <div style="display:flex;gap:8px">
-                                <input type="password" id="ai-apikey" class="tool-input" placeholder="sk-ant-..." autocomplete="off" style="flex:1"/>
-                                <button class="panel-btn" id="ai-save-key" style="white-space:nowrap">Save Key</button>
+                        <div class="settings-row u-fd-column u-ai-stretch u-gap-8">
+                            <div class="settings-info"><span class="settings-label">Claude API Key</span><span class="settings-desc">Bring your own key to enable AI summaries, explanations and triage. Kept only for this tab (cleared when you close it) and sent directly to Anthropic. Any script running on this page could read it, so use a key with a low spend limit. Get one at <span class="mono">console.anthropic.com</span>. <span id="ai-key-status"><span class="u-c-text-3">No key set</span></span></span></div>
+                            <div class="u-d-flex u-gap-8">
+                                <input type="password" id="ai-apikey" class="tool-input u-fx-1" placeholder="sk-ant-..." autocomplete="off"/>
+                                <button class="panel-btn u-ws-nowrap" id="ai-save-key">Save Key</button>
                             </div>
                         </div>
                     </div>
@@ -1674,11 +1493,20 @@
                         <div class="panel-header"><h2 class="panel-title">Appearance</h2></div>
                         <div class="settings-row">
                             <div class="settings-info"><span class="settings-label">Dark Mode</span><span class="settings-desc">Toggle between dark and light theme</span></div>
-                            <label class="toggle-switch"><input type="checkbox" id="settings-theme"/><span class="toggle-slider"></span></label>
+                            <label class="toggle-switch"><input type="checkbox" id="settings-theme" aria-label="Dark mode"/><span class="toggle-slider"></span></label>
                         </div>
                     </div>
                     <div class="panel">
                         <div class="panel-header"><h2 class="panel-title">Data Management</h2></div>
+                        <div class="settings-row">
+                            <div class="settings-info"><span class="settings-label">Export backup</span><span class="settings-desc">Download your blocklist, cases, lookup history and theme as JSON (includes your cloud copy when signed in). Never includes API keys.</span></div>
+                            <button class="panel-btn" type="button" data-backup="export">Export</button>
+                        </div>
+                        <div class="settings-row">
+                            <div class="settings-info"><span class="settings-label">Import backup</span><span class="settings-desc">Merge a SentinelX backup into this device. Nothing existing is replaced; you confirm before anything is written.</span></div>
+                            <button class="panel-btn" type="button" id="backup-import-btn">Import</button>
+                            <input type="file" id="backup-import-file" class="cloud-file-input" accept="application/json,.json" aria-label="Choose a SentinelX backup file"/>
+                        </div>
                         <div class="settings-row">
                             <div class="settings-info"><span class="settings-label">Clear Blocklist</span><span class="settings-desc">Remove all blocked IPs — includes your account when signed in</span></div>
                             <button class="panel-btn danger-btn" id="settings-clear-blocklist">Clear</button>
@@ -1703,35 +1531,32 @@
         </main>
     </div>
 
-    <script defer src="js/toast.js?v=20260804"></script>
-    <script defer src="js/util.js?v=20260807"></script>
+    <script defer src="js/util.js?v=20261214"></script>
+    <script defer src="js/toast.js?v=20261214"></script>
     <script defer src="js/firebase-config.js?v=20260804"></script>
-    <script type="module" src="js/gauth.js?v=20260804"></script>
-    <script defer src="js/api.js?v=20260804"></script>
-    <script defer src="js/ai.js?v=20261212"></script>
-    <script defer src="js/main.js?v=20261212c"></script>
-    <script defer src="js/threat_origins.js?v=20260807"></script>
-    <script defer src="js/log_parser.js?v=20260807"></script>
-    <script defer src="js/ip_lookup.js?v=20261212"></script>
-    <script defer src="js/dns_lookup.js?v=20260804"></script>
-    <script defer src="js/blocklist.js?v=20261212"></script>
-    <script defer src="js/cases.js?v=20260807"></script>
-    <script defer src="js/intel.js?v=20261212"></script>
-    <script defer src="js/hash_generator.js?v=20260804"></script>
-    <script defer src="js/password_checker.js?v=20261212"></script>
-    <script defer src="js/cve_feed.js?v=20260804"></script>
-    <script defer src="js/ssl_inspector.js?v=20260804"></script>
-    <script defer src="js/abuseipdb.js?v=20260804"></script>
-    <script defer src="js/typosquat.js?v=20260804"></script>
-    <script defer src="js/ioc_extractor.js?v=20260804"></script>
-    <script defer src="js/whois_rdap.js?v=20260804"></script>
-    <script defer src="js/asn_lookup.js?v=20260804"></script>
-    <script defer src="js/command_palette.js?v=20260804"></script>
-    <script defer src="js/auth_ui.js?v=20260804"></script>
-    <script defer src="js/account_security.js?v=20260804"></script>
-    <script defer src="js/email_security.js?v=20261212"></script>
-    <script defer src="js/decoder.js?v=20260804"></script>
-    <script defer src="js/header_analyzer.js?v=20260804"></script>
+    <script type="module" src="js/gauth.js?v=20261214"></script>
+    <script defer src="js/ai.js?v=20261214"></script>
+    <script defer src="js/main.js?v=20261214"></script>
+    <script defer src="js/threat_origins.js?v=20261214"></script>
+    <script defer src="js/log_parser.js?v=20261214"></script>
+    <script defer src="js/ip_lookup.js?v=20261214"></script>
+    <script defer src="js/dns_lookup.js?v=20261214"></script>
+    <script defer src="js/blocklist.js?v=20261214"></script>
+    <script defer src="js/cases.js?v=20261214"></script>
+    <script defer src="js/backup.js?v=20261214"></script>
+    <script defer src="js/intel.js?v=20261214"></script>
+    <script defer src="js/hash_generator.js?v=20261214"></script>
+    <script defer src="js/password_checker.js?v=20261214"></script>
+    <script defer src="js/cve_feed.js?v=20261214"></script>
+    <script defer src="js/ssl_inspector.js?v=20261214"></script>
+    <script defer src="js/typosquat.js?v=20261214"></script>
+    <script defer src="js/ioc_extractor.js?v=20261214"></script>
+    <script defer src="js/whois_rdap.js?v=20261214"></script>
+    <script defer src="js/asn_lookup.js?v=20261214"></script>
+    <script defer src="js/command_palette.js?v=20261214"></script>
+    <script defer src="js/email_security.js?v=20261214"></script>
+    <script defer src="js/decoder.js?v=20261214"></script>
+    <script defer src="js/header_analyzer.js?v=20261214"></script>
 
 </body>
 </html>

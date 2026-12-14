@@ -12,7 +12,7 @@
 //      ignored when matching so any cached version of a file can be used.
 //  Bump CACHE to drop every previously cached file on the next activate.
 // ═══════════════════════════════════════════════════
-const CACHE = 'sentinelx-v3';
+const CACHE = 'sentinelx-v4';
 const SHELL = ['./app.html', './index.html', './css/style.css', './icons/icon.svg', './manifest.json'];
 
 self.addEventListener('install', (e) => {

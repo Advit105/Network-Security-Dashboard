@@ -10,7 +10,6 @@
 
   const GEO_CACHE_KEY = 'sentinelx_geo_cache_v2';
   const BLOCKLIST_KEY = 'sentinelx_blocklist';
-  const SEV_COLOR = { danger: 'var(--red)', warn: 'var(--amber)', info: 'var(--cyan)' };
 
   const load = (k) => {
     try { return JSON.parse(localStorage.getItem(k)) || (k === BLOCKLIST_KEY ? [] : {}); }
@@ -26,7 +25,7 @@
   // Geolocation is shared via window.SentinelGeo (util.js), writing the same cache key.
 
   const emptyState = (title, sub) =>
-    `<div class="origins-empty"><div class="origins-empty-title">${title}</div><div class="origins-empty-sub">${sub}</div></div>`;
+    html`<div class="origins-empty"><div class="origins-empty-title">${title}</div><div class="origins-empty-sub">${sub}</div></div>`;
 
   let refreshing = false, lastKey = null;
 
@@ -68,27 +67,30 @@
       }
 
       if (!list.length) {
-        wrap.innerHTML = emptyState('No threat origins yet', 'Block an IP (IP Lookup → Add to Blocklist) and its origin country appears here');
+        setHTML(wrap, emptyState('No threat origins yet', 'Block an IP (IP Lookup → Add to Blocklist) and its origin country appears here'));
         lastKey = key; return;
       }
       if (!rows.length) {
         // Still resolving (network) — don't cache the key so it retries next cycle
-        wrap.innerHTML = emptyState('Locating origins…', 'Geolocating your blocked IPs — this updates automatically');
+        setHTML(wrap, emptyState('Locating origins…', 'Geolocating your blocked IPs — this updates automatically'));
         return;
       }
 
-      wrap.innerHTML = rows.map(([country, c]) => {
+      // Severity color = class (danger / warn / info); bar width set via CSSOM below.
+      const pcts = [];
+      setHTML(wrap, html`${rows.map(([country, c]) => {
         const dom = c.danger ? 'danger' : c.warn ? 'warn' : 'info';
-        const pct = max ? Math.round(c.total / max * 100) : 0;
+        pcts.push(max ? Math.round(c.total / max * 100) : 0);
         const breakdown = ['danger', 'warn', 'info'].filter(s => c[s]).map(s => `${c[s]} ${s}`).join(' · ');
         const fl = flag(c.code);
-        return `<div class="origin-row" title="${escHtml(country)} — ${breakdown}">
-          <span class="origin-dot" style="background:${SEV_COLOR[dom]}"></span>
-          <span class="origin-name">${fl ? fl + ' ' : ''}${escHtml(country)}</span>
-          <span class="origin-track"><span class="origin-bar" style="width:${pct}%;background:${SEV_COLOR[dom]}"></span></span>
+        return html`<div class="origin-row" title="${country} — ${breakdown}">
+          <span class="origin-dot ${dom}"></span>
+          <span class="origin-name">${fl ? fl + ' ' : ''}${country}</span>
+          <span class="origin-track"><span class="origin-bar ${dom}"></span></span>
           <span class="origin-count">${c.total}</span>
         </div>`;
-      }).join('');
+      })}`);
+      wrap.querySelectorAll('.origin-bar').forEach((bar, i) => { bar.style.width = pcts[i] + '%'; });
       lastKey = key;
     } finally {
       refreshing = false;

@@ -64,17 +64,17 @@
       .map(x => x.c);
     active = 0;
     if (!filtered.length) {
-      list.innerHTML = '<div class="cmdk-empty">No matches</div>';
+      setHTML(list, html`<div class="cmdk-empty">No matches</div>`);
       return;
     }
-    list.innerHTML = filtered.map((c, i) => `
+    setHTML(list, html`${filtered.map((c, i) => html`
       <div class="cmdk-item${i === active ? ' active' : ''}" data-i="${i}">
         <span class="cmdk-kind ${c.kind}">${c.kind === 'page' ? 'Go' : 'Run'}</span>
         <span class="cmdk-item-body">
           <span class="cmdk-item-title">${c.title}</span>
           <span class="cmdk-item-sub">${c.sub}</span>
         </span>
-      </div>`).join('');
+      </div>`)}`);
     list.querySelectorAll('.cmdk-item').forEach(el => {
       el.addEventListener('mousemove', () => setActive(+el.dataset.i));
       el.addEventListener('click', () => exec(+el.dataset.i));

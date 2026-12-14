@@ -1,7 +1,7 @@
 {
   "name": "SentinelX — Security Operations",
   "short_name": "SentinelX",
-  "description": "Live security operations dashboard: threat origins, IP/DNS lookup, log analysis, and cryptographic tools.",
+  "description": "Local-first security analyst toolkit: IP, domain and DNS enrichment, log analysis, email and certificate checks, and investigation cases, built on keyless public sources.",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

@@ -123,8 +123,8 @@ function renderResults(results) {
 
     if (results.length === 0) {
         panel.style.display = 'flex';
-        list.innerHTML = `<div style="padding:20px 0;text-align:center;color:var(--text-muted);font-size:13px">No suspicious patterns found in the logs.</div>`;
-        summary.innerHTML = '';
+        setHTML(list, html`<div class="log-empty">No suspicious patterns found in the logs.</div>`);
+        summary.replaceChildren();
         return;
     }
 
@@ -133,26 +133,22 @@ function renderResults(results) {
     results.forEach(r => counts[r.severity]++);
 
     // Summary badges
-    summary.innerHTML = '';
-    if (counts.danger) summary.innerHTML += `<div class="alert-badge danger">${counts.danger} Critical</div>`;
-    if (counts.warn) summary.innerHTML += `<div class="alert-badge warn">${counts.warn} Warnings</div>`;
-    if (counts.success) summary.innerHTML += `<div class="alert-badge success">${counts.success} OK</div>`;
-    if (counts.info) summary.innerHTML += `<div class="alert-badge info">${counts.info} Info</div>`;
-    summary.innerHTML += `<button class="panel-btn" id="log-triage" style="margin-left:auto" title="AI triage of these detections — needs a Claude API key (Settings → AI Assistant)">✦ AI Triage</button>`;
+    setHTML(summary, html`${counts.danger ? html`<div class="alert-badge danger">${counts.danger} Critical</div>` : ''}${counts.warn ? html`<div class="alert-badge warn">${counts.warn} Warnings</div>` : ''}${counts.success ? html`<div class="alert-badge success">${counts.success} OK</div>` : ''}${counts.info ? html`<div class="alert-badge info">${counts.info} Info</div>` : ''}<button class="panel-btn log-triage-btn" id="log-triage" title="AI triage of these detections — needs a Claude API key (Settings → AI Assistant)">✦ AI Triage</button>`);
 
     // Result rows
-    list.innerHTML = results.map((r, i) => `
-    <div class="result-row" style="animation-delay:${i * 40}ms">
+    setHTML(list, html`${results.map((r) => html`
+    <div class="result-row">
       <div class="alert-dot ${r.severity}"></div>
       <div class="result-info">
-        <span class="result-type" style="color:var(--${r.severity === 'danger' ? 'red' : r.severity === 'warn' ? 'amber' : r.severity === 'success' ? 'green' : 'cyan'}-ink)">${r.type}</span>${r.attack ? ` <span class="attack-chip" title="MITRE ATT&CK — ${r.attack[1]}">${r.attack[0]}</span>` : ''}
+        <span class="result-type log-type-${r.severity}">${r.type}</span>${r.attack ? html` <span class="attack-chip" title="MITRE ATT&amp;CK — ${r.attack[1]}">${r.attack[0]}</span>` : ''}
         <span class="alert-msg">${r.desc}</span>
-        <span class="result-raw">${escHtml(r.raw)}</span>
+        <span class="result-raw">${r.raw}</span>
       </div>
       <span class="result-line">Line ${r.line}</span>
       <div class="alert-badge ${r.severity}">${r.severity === 'danger' ? 'Critical' : r.severity === 'warn' ? 'Warning' : r.severity === 'success' ? 'OK' : 'Info'}</div>
     </div>
-  `).join('');
+  `)}`);
+    list.querySelectorAll('.result-row').forEach((el, i) => { el.style.animationDelay = `${i * 40}ms`; });
 
     panel.style.display = 'flex';
 }
@@ -182,6 +178,23 @@ function buildActors(results) {
 
 let currentActors = [];
 
+const blockedBadge = () => html`<span class="alert-badge danger">Blocked</span>`;
+
+// Pure: actor list + Set of already-blocked IPs → <tr> rows (every value escaped)
+function actorRowsHtml(actors, blocked) {
+    return html`${actors.map(a => html`
+      <tr data-ip="${a.ip}">
+        <td class="mono">${a.ip}</td>
+        <td><span class="alert-badge ${a.worst} log-actor-hits">${a.hits}</span></td>
+        <td class="actor-loc log-actor-loc">…</td>
+        <td class="log-actor-pattern">${a.topPattern}</td>
+        <td>${blocked.has(a.ip)
+            ? blockedBadge()
+            : html`<button class="remove-btn actor-block-btn" data-ip="${a.ip}" data-pattern="${a.topPattern}" data-sev="${a.worst}">Block</button>`}</td>
+      </tr>
+    `)}`;
+}
+
 async function renderActors(results) {
     const panel = document.getElementById('log-actors-panel');
     const tbody = document.getElementById('log-actors-tbody');
@@ -200,24 +213,14 @@ async function renderActors(results) {
 
     const blocked = new Set((typeof loadBlocklist === 'function' ? loadBlocklist() : []).map(e => e.ip));
 
-    tbody.innerHTML = currentActors.map(a => `
-      <tr data-ip="${a.ip}">
-        <td class="mono">${a.ip}</td>
-        <td><span class="alert-badge ${a.worst}" style="min-width:0">${a.hits}</span></td>
-        <td class="actor-loc" style="font-size:11px;color:var(--text-3)">…</td>
-        <td style="font-size:11px">${a.topPattern}</td>
-        <td>${blocked.has(a.ip)
-            ? '<span class="alert-badge danger">Blocked</span>'
-            : `<button class="remove-btn actor-block-btn" style="background:var(--red-bg)" data-ip="${a.ip}" data-pattern="${a.topPattern}" data-sev="${a.worst}">Block</button>`}</td>
-      </tr>
-    `).join('');
+    setHTML(tbody, actorRowsHtml(currentActors, blocked));
 
     // Wire single-block buttons
     tbody.querySelectorAll('.actor-block-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             blockActor(btn.dataset.ip, btn.dataset.pattern, btn.dataset.sev);
             const cell = btn.closest('td');
-            if (cell) cell.innerHTML = '<span class="alert-badge danger">Blocked</span>';
+            if (cell) setHTML(cell, blockedBadge());
         });
     });
 
@@ -257,7 +260,7 @@ function blockAllActors() {
     // Refresh the table to show Blocked state
     document.getElementById('log-actors-tbody')?.querySelectorAll('.actor-block-btn').forEach(btn => {
         const cell = btn.closest('td');
-        if (cell) cell.innerHTML = '<span class="alert-badge danger">Blocked</span>';
+        if (cell) setHTML(cell, blockedBadge());
     });
     if (added && typeof navigateTo === 'function') {
         setTimeout(() => navigateTo('dashboard'), 600);
@@ -284,12 +287,12 @@ async function aiTriage() {
             ? 'Public source IPs:\n' + actors.slice(0, 15).map(a => `- ${a.ip}: ${a.hits} hit(s), mostly ${a.topPattern} (${a.worst})`).join('\n')
             : 'Public source IPs: none extracted (sources may be private/internal).',
     ].join('\n\n');
-    AI.modal(title, '<div class="loading-row"><div class="spinner"></div><span>Triaging detections…</span></div>');
+    AI.modal(title, html`<div class="loading-row"><div class="spinner"></div><span>Triaging detections…</span></div>`);
     try {
         const md = await AI.triageLog(evidence);
-        AI.modal(title, `<div class="ai-md">${AI.mdToHtml(md)}</div>`);
+        AI.modal(title, html`<div class="ai-md">${AI.mdToHtml(md)}</div>`);
     } catch (err) {
-        AI.modal(title, `<div style="color:var(--red)">${escHtml(err.message)}</div>`);
+        AI.modal(title, html`<div class="log-ai-error">${err.message}</div>`);
     }
 }
 
@@ -307,7 +310,7 @@ May 17 10:27:11 server sshd[1260]: Invalid user guest from 91.198.174.192 port 5
 May 17 10:28:00 server kernel: connection refused from 185.220.101.5 port 443`;
 
 // ── Event Listeners ────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('analyze-btn').addEventListener('click', () => {
         const raw = document.getElementById('log-input').value.trim();
         if (!raw) return;
@@ -329,10 +332,22 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('clear-btn').addEventListener('click', () => {
         document.getElementById('log-input').value = '';
         document.getElementById('results-panel').style.display = 'none';
-        document.getElementById('results-list').innerHTML = '';
+        document.getElementById('results-list').replaceChildren();
         const actors = document.getElementById('log-actors-panel');
         if (actors) actors.style.display = 'none';
         currentActors = [];
         lastLogResults = null;
     });
 });
+
+// ── Self-check (Node only): `node js/log_parser.js` ──
+if (typeof window === 'undefined' && typeof require !== 'undefined' && require.main === module) {
+    require('./util.js');
+    const assert = require('assert');
+    const evil = '6.6.6.6"><img src=x onerror=alert(1)>';
+    const out = String(actorRowsHtml([{ ip: evil, hits: 2, worst: 'danger', topPattern: '<b>Brute</b>' }], new Set()));
+    assert.ok(!out.includes('<img') && !out.includes('<b>'), 'actor rows escape ip and pattern');
+    assert.ok(out.includes('data-ip="6.6.6.6&quot;&gt;&lt;img'), 'attribute value stays quoted');
+    assert.ok(String(actorRowsHtml([{ ip: '1.2.3.4', hits: 1, worst: 'warn', topPattern: 'x' }], new Set(['1.2.3.4']))).includes('Blocked'));
+    console.log('log_parser.js self-check ok');
+}

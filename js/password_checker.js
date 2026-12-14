@@ -32,7 +32,7 @@ async function checkBreach(password) {
 
   breachEl.style.display = 'flex';
   breachEl.className = 'breach-result loading';
-  breachEl.innerHTML = '<span class="breach-icon">⏳</span><span>Checking breach databases...</span>';
+  setHTML(breachEl, html`<span class="breach-icon">⏳</span><span>Checking breach databases...</span>`);
 
   try {
     // SHA-1 hash the password
@@ -66,14 +66,14 @@ async function checkBreach(password) {
 
     if (count > 0) {
       breachEl.className = 'breach-result danger';
-      breachEl.innerHTML = `<span class="breach-icon">⚠</span><div><strong>Breached!</strong> This password appeared in <strong>${count.toLocaleString()}</strong> known data breaches. Do not use it.</div>`;
+      setHTML(breachEl, html`<span class="breach-icon">⚠</span><div><strong>Breached!</strong> This password appeared in <strong>${count.toLocaleString()}</strong> known data breaches. Do not use it.</div>`);
     } else {
       breachEl.className = 'breach-result safe';
-      breachEl.innerHTML = `<span class="breach-icon">✓</span><div><strong>Safe</strong> — This password has not been found in any known data breaches.</div>`;
+      setHTML(breachEl, html`<span class="breach-icon">✓</span><div><strong>Safe</strong> — This password has not been found in any known data breaches.</div>`);
     }
   } catch (err) {
     breachEl.className = 'breach-result warn';
-    breachEl.innerHTML = `<span class="breach-icon">!</span><div>Could not check breaches. You may be offline or the API is unavailable.</div>`;
+    setHTML(breachEl, html`<span class="breach-icon">!</span><div>Could not check breaches. You may be offline or the API is unavailable.</div>`);
   }
 }
 

@@ -6,38 +6,46 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '20'
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
 
-      - name: Syntax-check all JS (ESM-aware)
-        run: |
-          fail=0
-          for f in js/*.js; do
-            if grep -q '^import ' "$f"; then
-              cp "$f" "/tmp/$(basename "$f").mjs"        # gauth.js is an ES module
-              node --check "/tmp/$(basename "$f").mjs" || { echo "FAIL $f"; fail=1; }
-            else
-              node --check "$f" || { echo "FAIL $f"; fail=1; }
-            fi
-          done
-          exit $fail
+      # Syntax (node --check, ESM-aware), Node self-checks, DOM ids, HTML sinks,
+      # inline styles/handlers, banned words, script tags, RDAP allowlist vs CSP.
+      - name: Integration checks
+        run: python3 scripts/check.py
 
-      - name: Validate manifest + Firebase config
-        run: |
-          node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))" && echo "OK manifest.json"
-          node --check js/firebase-config.js && echo "OK firebase-config.js"
+      - name: Validate manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))" && echo "OK manifest.json"
 
-      - name: Guard the CSP invariant (no inline event handlers)
-        run: |
-          if grep -rnE 'on(click|change|submit|load|error|input|keydown|mouseover)="' js/*.js app.html index.html; then
-            echo "Found an inline event handler. The strict CSP forbids these —"
-            echo "use a delegated data-* action (see the handler in js/main.js)."
-            exit 1
-          fi
-          echo "OK no inline handlers"
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

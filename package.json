@@ -1,0 +1,13 @@
+{
+  "name": "sentinelx",
+  "private": true,
+  "description": "Browser tests for the SentinelX dashboard. The app itself has no build step and no runtime dependencies.",
+  "scripts": {
+    "test": "playwright test",
+    "check": "python3 scripts/check.py"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0"
+  }
+}

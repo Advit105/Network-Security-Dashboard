@@ -175,21 +175,21 @@
 
     if (registered.length === 0) {
       resultsPanel.style.display = 'flex';
-      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--green)">✓ No registered look-alike domains resolved. None of the tested variants are live.</td></tr>`;
+      setHTML(tbody, html`<tr><td colspan="4" class="typo-clear">✓ No registered look-alike domains resolved. None of the tested variants are live.</td></tr>`);
       return;
     }
 
-    tbody.innerHTML = registered.map(r => `
+    setHTML(tbody, html`${registered.map(r => html`
       <tr>
-        <td class="mono" style="color:var(--red)">${escHtml(r.domain)}</td>
-        <td style="font-size:11px">${r.technique}</td>
-        <td class="mono" style="font-size:11px">${escHtml(r.ip)}</td>
+        <td class="mono typo-domain">${r.domain}</td>
+        <td class="typo-tech">${r.technique}</td>
+        <td class="mono typo-ip">${r.ip}</td>
         <td>
-          <button class="remove-btn typo-invest-ip" style="background:var(--cyan-bg);border-color:rgba(0,229,255,0.25);color:var(--cyan)" data-ip="${escHtml(r.ip)}">IP Lookup</button>
-          <button class="remove-btn typo-invest-dns" style="background:var(--glass)" data-domain="${escHtml(r.domain)}">DNS</button>
+          <button class="remove-btn typo-invest-ip" data-ip="${r.ip}">IP Lookup</button>
+          <button class="remove-btn typo-invest-dns" data-domain="${r.domain}">DNS</button>
         </td>
       </tr>
-    `).join('');
+    `)}`);
 
     tbody.querySelectorAll('.typo-invest-ip').forEach(btn => {
       btn.addEventListener('click', () => {

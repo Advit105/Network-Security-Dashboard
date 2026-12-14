@@ -76,7 +76,7 @@
 
   // Which tool each IOC type can pivot into
   const PIVOTS = {
-    ipv4:   [['ips', 'ip-input', 'lookup-btn', 'Lookup'], ['asn', 'asn-input', 'asn-lookup-btn', 'ASN'], ['abuseipdb', 'abuse-ip-input', null, 'Abuse']],
+    ipv4:   [['ips', 'ip-input', 'lookup-btn', 'Lookup'], ['asn', 'asn-input', 'asn-lookup-btn', 'ASN']],
     domain: [['dns', 'dns-input', 'dns-lookup-btn', 'DNS'], ['whois', 'whois-input', 'whois-lookup-btn', 'WHOIS'], ['ssl', 'ssl-domain-input', 'ssl-lookup-btn', 'Certs']],
     cve:    [],
   };
@@ -103,8 +103,6 @@
     { key: 'cves',   label: 'CVEs',           dot: 'red',    pivot: 'cve' },
   ];
 
-  function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-
   function render(iocs) {
     const wrap = document.getElementById('ioc-results');
     const empty = document.getElementById('ioc-empty');
@@ -113,7 +111,7 @@
 
     const total = Object.values(iocs).reduce((n, a) => n + a.length, 0);
     if (!total) {
-      wrap.innerHTML = '';
+      wrap.replaceChildren();
       empty.style.display = '';
       empty.textContent = 'No indicators found in that text.';
       statsEl.textContent = '';
@@ -122,26 +120,27 @@
     empty.style.display = 'none';
     statsEl.textContent = `${total} indicator${total === 1 ? '' : 's'}`;
 
-    wrap.innerHTML = GROUPS.filter(g => iocs[g.key].length).map(g => {
+    setHTML(wrap, html`${GROUPS.filter(g => iocs[g.key].length).map(g => {
       const rows = iocs[g.key].map(v => {
         const shown = doDefang ? defang(v) : v;
         const priv = g.key === 'ipv4' && isPrivate(v);
+        // every pivot has a button id; the data-pivot-btn attribute is always emitted
         const pivots = (PIVOTS[g.pivot] || []).map(([page, inp, btn, lbl]) =>
-          `<button class="ioc-pivot" data-pivot-page="${page}" data-pivot-input="${inp}"${btn ? ` data-pivot-btn="${btn}"` : ''} data-pivot-val="${esc(v)}">${lbl}</button>`
-        ).join('');
-        return `<div class="ioc-row">
-          <span class="ioc-val${priv ? ' ioc-priv' : ''}" title="${priv ? 'Private / reserved range' : ''}">${esc(shown)}</span>
+          html`<button class="ioc-pivot" data-pivot-page="${page}" data-pivot-input="${inp}" data-pivot-btn="${btn}" data-pivot-val="${v}">${lbl}</button>`
+        );
+        return html`<div class="ioc-row">
+          <span class="ioc-val${priv ? ' ioc-priv' : ''}" title="${priv ? 'Private / reserved range' : ''}">${shown}</span>
           <div class="ioc-actions">
             ${pivots}
-            <button class="ioc-copy" data-copy="${esc(shown)}">Copy</button>
+            <button class="ioc-copy" data-copy="${shown}">Copy</button>
           </div>
         </div>`;
-      }).join('');
-      return `<div class="ioc-group">
+      });
+      return html`<div class="ioc-group">
         <div class="ioc-group-head"><span class="idot ${g.dot}"></span>${g.label}<span class="ioc-count">${iocs[g.key].length}</span></div>
         ${rows}
       </div>`;
-    }).join('');
+    })}`);
   }
 
   let last = null;
@@ -150,6 +149,7 @@
     if (!raw.trim()) { document.getElementById('ioc-input').focus(); return; }
     last = extract(raw);
     render(last);
+    document.getElementById('ioc-copyall-btn').classList.remove('is-hidden');
     document.getElementById('ioc-copyall-btn').style.display = '';
   }
 
@@ -175,7 +175,7 @@ Refs: https://nvd.nist.gov/vuln/detail/CVE-2024-3400`;
     });
     document.getElementById('ioc-clear-btn')?.addEventListener('click', () => {
       document.getElementById('ioc-input').value = '';
-      document.getElementById('ioc-results').innerHTML = '';
+      document.getElementById('ioc-results').replaceChildren();
       document.getElementById('ioc-empty').style.display = '';
       document.getElementById('ioc-empty').textContent = 'Paste text above and hit Extract.';
       document.getElementById('ioc-stats').textContent = '';

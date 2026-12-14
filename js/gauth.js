@@ -2,11 +2,15 @@
 //  gauth.js — Google sign-in (Firebase Auth) + per-user
 //  blocklist sync (Firestore). ES module, no build step.
 //
-//  Coexists with the email/password path (api.js). Data routing is decided
-//  in blocklist.js by whichever session is active:
+//  Being retired: backup.js offers a JSON export (including this cloud copy).
+//  Data routing is decided in blocklist.js:
 //     Google user → this module's `store` (Firestore)
-//     email user  → SentinelAPI (FastAPI backend)
-//     neither     → localStorage (guest)
+//     otherwise   → localStorage (guest)
+//
+//  UI lives in backup.js (classic script, works even if this module fails
+//  to load). This module announces auth changes with
+//    document 'sentinel:auth' { detail: { user: {email,name}|null, signedOut } }
+//  where signedOut is true only for a real sign-out (not the initial guest state).
 //
 //  Fail-safe: if firebase-config.js still holds placeholders, Google sign-in
 //  is disabled and the app keeps working in guest mode.
@@ -22,18 +26,18 @@ import {
   getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, getDoc, getDocs, setDoc,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-const GUEST_KEY = 'sentinelx_blocklist_guest';   // shared with auth_ui.js
+const GUEST_KEY = 'sentinelx_blocklist_guest';   // guest list, parked while signed in
 const DISPLAY_KEY = 'sentinelx_blocklist';
-const $ = (id) => document.getElementById(id);
 const cfg = window.FIREBASE_CONFIG || {};
 const configured = cfg.apiKey && !String(cfg.apiKey).includes('TODO');
 
-// ── Not configured yet: expose a stub + hint on the Google button ──
+const announce = (user, signedOut = false) => document.dispatchEvent(new CustomEvent('sentinel:auth', {
+  detail: { user: user ? { email: user.email || '', name: user.displayName || '' } : null, signedOut },
+}));
+
+// ── Not configured yet: expose a stub (backup.js shows the hint) ──
 if (!configured) {
   window.GAuth = { configured: false, isSignedIn: () => false };
-  $('auth-google')?.addEventListener('click', () => {
-    (window.showToast || (() => {}))('Google sign-in isn’t configured yet — see README.md', 'warn');
-  });
 } else {
   const app = initializeApp(cfg);
 
@@ -56,9 +60,12 @@ if (!configured) {
   let currentUser = null;
   let synced = false;
 
-  // ── Firestore blocklist store — same shape SentinelAPI exposes, so
-  //    blocklist.js treats both identically. Path: users/{uid}/blocklist ──
+  // ── Firestore store. Blocklist path: users/{uid}/blocklist ──
   const store = {
+    async listBlocklist() {
+      const snap = await getDocs(collection(db, 'users', currentUser.uid, 'blocklist'));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    },
     async addBlocklist(ip, reason, severity) {
       const created_at = new Date().toISOString();
       const ref = await addDoc(collection(db, 'users', currentUser.uid, 'blocklist'),
@@ -99,32 +106,14 @@ if (!configured) {
     } catch { return null; }
   }
 
-  // ── Guest ↔ cloud snapshot (mirrors auth_ui.js so both auth paths agree) ──
-  const backupGuest = () => localStorage.setItem(GUEST_KEY, localStorage.getItem(DISPLAY_KEY) || '[]');
+  // ── Guest ↔ cloud snapshot ──
+  // Park only once: after a signed-in reload DISPLAY_KEY holds the cloud mirror, not the guest list.
+  const backupGuest = () => { if (localStorage.getItem(GUEST_KEY) === null) localStorage.setItem(GUEST_KEY, localStorage.getItem(DISPLAY_KEY) || '[]'); };
   function restoreGuest() {
     localStorage.setItem(DISPLAY_KEY, localStorage.getItem(GUEST_KEY) || '[]');
     localStorage.removeItem(GUEST_KEY);
     window.refreshBlocklistViews?.();
   }
-  // ── Account widget (shares the DOM with auth_ui.js) ──
-  function renderAccount(user) {
-    const signin = $('account-signin'), info = $('account-info');
-    if (!signin || !info) return;
-    if (user) {
-      signin.style.display = 'none';
-      info.style.display = 'flex';
-      info.setAttribute('data-tip', user.email || 'Google account');
-      $('account-avatar').textContent = (user.email?.[0] || user.displayName?.[0] || 'G').toUpperCase();
-      $('account-email').textContent = user.email || user.displayName || 'Google account';
-      const st = $('account-status');
-      st.textContent = 'Synced'; st.className = 'account-status';
-      $('auth-modal')?.classList.remove('modal-open'); // close modal after popup
-    } else {
-      signin.style.display = 'flex';
-      info.style.display = 'none';
-    }
-  }
-
   async function signIn() {
     try { await signInWithPopup(auth, provider); }
     catch (e) {
@@ -137,7 +126,7 @@ if (!configured) {
   let unsub = null;
   onAuthStateChanged(auth, (user) => {
     currentUser = user;
-    renderAccount(user);
+    const signedOut = !user && synced;
     if (user && !synced) {
       synced = true;
       backupGuest();
@@ -155,6 +144,7 @@ if (!configured) {
       if (unsub) { unsub(); unsub = null; }
       restoreGuest();
     }
+    announce(user, signedOut);   // backup.js renders the widget + sign-out hygiene
   });
 
   window.GAuth = {
@@ -165,7 +155,6 @@ if (!configured) {
     signOut: doSignOut,
     store,
     savePref,
+    loadPrefs,
   };
-
-  $('auth-google')?.addEventListener('click', signIn);
 }

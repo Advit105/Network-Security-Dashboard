@@ -3,9 +3,10 @@ const STORAGE_KEY = 'sentinelx_blocklist';
 
 // ── Load / Save ────────────────────────────────────
 // Severity is interpolated into class names by every renderer, and it can
-// arrive from localStorage, Firestore or the backend, so it is clamped to
-// the known enum here, where all readers pass through.
+// arrive from localStorage or Firestore, so it is clamped to the known enum
+// here, where all readers pass through.
 const SEVERITIES = ['danger', 'warn', 'info'];
+const SEV_LABEL = { danger: 'Critical', warn: 'Warning', info: 'Info' };
 function loadBlocklist() {
     try {
         const list = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -29,26 +30,23 @@ function refreshBlocklistViews() {
     window.refreshWorldMap?.();
 }
 
-// Active remote store: Google (Firestore) → email backend → none (guest).
-// Both stores expose the same add/remove/list shape, so callers don't care
-// which one they get. null = guest, save to localStorage only.
+// Active remote store: Google (Firestore) when signed in, else null =
+// guest, save to localStorage only.
 function remoteStore() {
-    if (window.GAuth && GAuth.isSignedIn()) return GAuth.store;
-    if (window.SentinelAPI && SentinelAPI.isLoggedIn()) return SentinelAPI;
-    return null;
+    return window.GAuth?.isSignedIn() ? window.GAuth.store : null;
 }
 const loggedIn = () => !!remoteStore();
 const notify = (msg, kind) => (typeof showToast === 'function' ? showToast(msg, kind) : null);
 
-// IPv4 or (rough) IPv6 — the server validates too, but guest mode has no
-// server, so junk must be rejected here or it pollutes the list and map.
+// IPv4 or (rough) IPv6 — junk must be rejected here or it pollutes the
+// list and map.
 function isValidBlockIP(ip) {
     if (/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip)) return true;
     return ip.includes(':') && /^(?:[0-9a-f]{0,4}:){1,7}[0-9a-f]{0,4}$/i.test(ip);
 }
 
 // ── Add Entry ──────────────────────────────────────
-// When signed in, the server is source of truth (per-user, synced); the entry it
+// When signed in, Firestore is source of truth (per-user, synced); the entry it
 // returns (with a real id) is mirrored into localStorage so the map/KPIs — which
 // read localStorage — keep working unchanged. Offline/guest → localStorage only.
 async function addToBlocklist(ip, reason = '', severity = 'danger') {
@@ -75,10 +73,8 @@ async function addToBlocklist(ip, reason = '', severity = 'danger') {
             saveBlocklist(list);
             refreshBlocklistViews();
             return;
-        } catch (err) {
-            if (err && err.status === 409) { notify(`${ip} is already blocked on your account`, 'warn'); return; }
-            if (err && err.status === 422) { notify(`${ip} is not a valid IP address`, 'danger'); return; }
-            notify('Server unreachable — saved to this device only', 'warn');
+        } catch {
+            notify('Sync unreachable — saved to this device only', 'warn');
             // fall through to local save
         }
     }
@@ -118,7 +114,7 @@ async function clearBlocklist() {
     refreshBlocklistViews();
 }
 
-// ── Replace the local mirror with the server's list (called on login) ──
+// ── Replace the local mirror with the synced list (called by gauth.js) ──
 function setBlocklistFromServer(serverList) {
     const mapped = (serverList || []).map(e => ({
         id: e.id, ip: e.ip, reason: e.reason, severity: e.severity, added: e.created_at,
@@ -156,15 +152,15 @@ function renderBlocklist() {
 
     // ip/reason are user data → escaped; Remove is a delegated listener on
     // the tbody (no inline onclick, so quotes in data can't break out).
-    tbody.innerHTML = list.map(e => `
+    setHTML(tbody, html`${list.map(e => html`
     <tr>
-      <td class="mono">${escHtml(e.ip)}</td>
-      <td style="color:var(--text-2);font-size:12px">${escHtml(e.reason)}</td>
-      <td><div class="alert-badge ${e.severity}">${e.severity === 'danger' ? 'Critical' : e.severity === 'warn' ? 'Warning' : 'Info'}</div></td>
-      <td style="font-family:var(--f-mono);font-size:11px;color:var(--text-3)">${formatDate(e.added)}</td>
-      <td><button class="remove-btn" data-ip="${escHtml(e.ip)}">Remove</button></td>
+      <td class="mono">${e.ip}</td>
+      <td class="bl-reason">${e.reason}</td>
+      <td><div class="alert-badge ${e.severity}">${SEV_LABEL[e.severity]}</div></td>
+      <td class="bl-date">${formatDate(e.added)}</td>
+      <td><button class="remove-btn" data-ip="${e.ip}">Remove</button></td>
     </tr>
-  `).join('');
+  `)}`);
 }
 
 // ── Update Dashboard Blocklist Preview ────────────
@@ -175,20 +171,20 @@ function updateDashboardBlocklist() {
     if (!el) return;
 
     if (list.length === 0) {
-        el.innerHTML = `<div style="color:var(--text-3);font-size:12.5px;padding:8px 0">No blocks yet. Use the Log Analyzer or IP Lookup to identify threats, or add IPs directly in the Blocklist.</div>`;
+        setHTML(el, html`<div class="bl-dash-empty">No blocks yet. Use the Log Analyzer or IP Lookup to identify threats, or add IPs directly in the Blocklist.</div>`);
         return;
     }
 
-    el.innerHTML = list.slice(0, 4).map(e => `
+    setHTML(el, html`${list.slice(0, 4).map(e => html`
     <div class="alert-row">
       <div class="alert-dot ${e.severity}"></div>
       <div class="alert-info">
-        <span class="alert-msg" style="font-family:var(--f-mono);font-size:12px">${escHtml(e.ip)}</span>
-        <span class="alert-meta">${escHtml(e.reason)}</span>
+        <span class="alert-msg bl-dash-ip">${e.ip}</span>
+        <span class="alert-meta">${e.reason}</span>
       </div>
-      <div class="alert-badge ${e.severity}">${e.severity === 'danger' ? 'Critical' : e.severity === 'warn' ? 'Watch' : 'Info'}</div>
+      <div class="alert-badge ${e.severity}">${SEV_LABEL[e.severity]}</div>
     </div>
-  `).join('');
+  `)}`);
 }
 
 // ── Update Dashboard KPIs (values count up) ────────
@@ -224,39 +220,34 @@ function updateSeverityDonut(list) {
     const total = list.length;
 
     if (badge) badge.textContent = `${total} blocked`;
-    if (wrap) wrap.style.display = total ? '' : 'none';
+    if (wrap) { wrap.classList.remove('is-hidden'); wrap.style.display = total ? '' : 'none'; }
     if (empty) empty.style.display = total ? 'none' : '';
     if (!total) return;
 
-    const SEGS = [
-        ['danger', 'Critical', 'var(--red)'],
-        ['warn',   'Warning',  'var(--amber)'],
-        ['info',   'Info',     'var(--cyan)'],
-    ];
-    const counts = Object.fromEntries(SEGS.map(([k]) => [k, 0]));
-    list.forEach(e => { if (counts[e.severity] !== undefined) counts[e.severity]++; });
+    // Colors come from the severity class (danger / warn / info) in style.css.
+    const counts = Object.fromEntries(SEVERITIES.map(k => [k, 0]));
+    list.forEach(e => { counts[e.severity]++; });   // severity is clamped by loadBlocklist
 
     // r=15.915 → circumference ≈ 100, so dash lengths are percentages
     let offset = 25; // start segments at 12 o'clock
-    const rings = SEGS.filter(([k]) => counts[k] > 0).map(([k, , color]) => {
+    const rings = SEVERITIES.filter(k => counts[k] > 0).map(k => {
         const pct = (counts[k] / total) * 100;
-        const c = `<circle cx="21" cy="21" r="15.915" fill="none" stroke-width="4.5"
-            style="stroke:${color}" stroke-dasharray="${pct.toFixed(2)} ${(100 - pct).toFixed(2)}"
+        const c = html`<circle class="sev-seg ${k}" cx="21" cy="21" r="15.915" fill="none" stroke-width="4.5"
+            stroke-dasharray="${pct.toFixed(2)} ${(100 - pct).toFixed(2)}"
             stroke-dashoffset="${offset.toFixed(2)}"></circle>`;
         offset -= pct;
         return c;
-    }).join('');
+    });
 
-    svg.innerHTML = rings + `
-        <text x="21" y="21" text-anchor="middle" dominant-baseline="central"
-            style="fill:var(--text-1);font-family:var(--f-mono);font-size:9px;font-weight:600">${total}</text>`;
+    setHTML(svg, html`${rings}
+        <text class="sev-total" x="21" y="21" text-anchor="middle" dominant-baseline="central">${total}</text>`);
 
-    if (legend) legend.innerHTML = SEGS.map(([k, name, color]) => `
+    if (legend) setHTML(legend, html`${SEVERITIES.map(k => html`
         <div class="legend-row">
-            <span class="legend-dot" style="background:${color}"></span>
-            <span>${name}</span>
-            <span class="legend-pct" style="color:${color}">${counts[k]}</span>
-        </div>`).join('');
+            <span class="legend-dot ${k}"></span>
+            <span>${SEV_LABEL[k]}</span>
+            <span class="legend-pct ${k}">${counts[k]}</span>
+        </div>`)}`);
 }
 
 // ── Export (deployable formats) ────────────────────
@@ -314,6 +305,11 @@ function downloadBlocklist(fmt) {
 }
 
 // ── Event Listeners ────────────────────────────────
+// Render the Blocklist page whenever it is navigated to (main.js contract)
+document.addEventListener('sentinel:page', e => {
+    if (e.detail?.page === 'blocklist') renderBlocklist();
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     // Add IP button
     document.getElementById('add-block-btn').addEventListener('click', () => {

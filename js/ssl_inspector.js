@@ -46,11 +46,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getExpiryBadge(notAfter) {
     const days = daysUntilExpiry(notAfter);
-    if (days === null) return '<span class="feed-sev medium">Unknown</span>';
-    if (days < 0) return '<span class="feed-sev critical">Expired</span>';
-    if (days < 30) return `<span class="feed-sev critical">${days}d left</span>`;
-    if (days < 90) return `<span class="feed-sev high">${days}d left</span>`;
-    return `<span class="feed-sev low">${days}d left</span>`;
+    if (days === null) return html`<span class="feed-sev medium">Unknown</span>`;
+    if (days < 0) return html`<span class="feed-sev critical">Expired</span>`;
+    if (days < 30) return html`<span class="feed-sev critical">${days}d left</span>`;
+    if (days < 90) return html`<span class="feed-sev high">${days}d left</span>`;
+    return html`<span class="feed-sev low">${days}d left</span>`;
   }
 
   async function lookupSSL() {
@@ -132,11 +132,11 @@ document.addEventListener('DOMContentLoaded', () => {
       // Render subdomains
       renderSubdomains([...subdomains].sort(), domain);
 
-      summaryEl.innerHTML = `
+      setHTML(summaryEl, html`
         <span class="alert-badge info">${totalCerts} certificates</span>
         <span class="alert-badge success">${activeCerts} active</span>
-        ${expiredCerts > 0 ? `<span class="alert-badge danger">${expiredCerts} expired</span>` : ''}
-      `;
+        ${expiredCerts > 0 && html`<span class="alert-badge danger">${expiredCerts} expired</span>`}
+      `);
 
       resultsPanel.style.display = 'flex';
       if (typeof showToast === 'function') showToast(`Found ${totalCerts} certificates for ${domain}`, 'success');
@@ -166,20 +166,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderCerts(certs, total) {
-    // CT log fields (common name, issuer DN) are external data — escaped.
-    certsBody.innerHTML = certs.map(c => `
+    // CT log fields (common name, issuer DN) are external data; the html tag escapes them.
+    setHTML(certsBody, html`${certs.map(c => html`
       <tr class="${c.expired ? 'cert-expired' : ''}">
-        <td><span class="mono">${escHtml(c.commonName)}</span></td>
-        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(c.issuerCA)}">${escHtml(c.issuerCA)}</td>
+        <td><span class="mono">${c.commonName}</span></td>
+        <td class="ssl-issuer" title="${c.issuerCA}">${c.issuerCA}</td>
         <td><span class="mono">${formatCertDate(c.notBefore)}</span></td>
         <td>${getExpiryBadge(c.notAfter)}</td>
-        <td><span class="mono" style="font-size:10px;opacity:0.6">${escHtml(c.serialNumber.substring(0, 16))}…</span></td>
+        <td><span class="mono ssl-serial">${c.serialNumber.substring(0, 16)}…</span></td>
       </tr>
-    `).join('');
-
-    if (total > 25) {
-      certsBody.innerHTML += `<tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:12px">Showing 25 of ${total} certificates</td></tr>`;
-    }
+    `)}${total > 25 && html`<tr><td colspan="5" class="ssl-more">Showing 25 of ${total} certificates</td></tr>`}`);
   }
 
   function renderSubdomains(subdomains, domain) {
@@ -191,13 +187,9 @@ document.addEventListener('DOMContentLoaded', () => {
     subdomainsPanel.style.display = 'flex';
     subdomainCount.textContent = `${subdomains.length} found`;
 
-    subdomainsList.innerHTML = subdomains.slice(0, 40).map(s => `
-      <span class="subdomain-tag">${escHtml(s)}</span>
-    `).join('');
-
-    if (subdomains.length > 40) {
-      subdomainsList.innerHTML += `<span class="subdomain-tag" style="color:var(--text-3)">+${subdomains.length - 40} more</span>`;
-    }
+    setHTML(subdomainsList, html`${subdomains.slice(0, 40).map(s => html`
+      <span class="subdomain-tag">${s}</span>
+    `)}${subdomains.length > 40 && html`<span class="subdomain-tag ssl-more-tag">+${subdomains.length - 40} more</span>`}`);
   }
 
   // Event listeners

@@ -2,28 +2,11 @@
 // Free, keyless, works over HTTPS with CORS
 // (ip-api.com returns 403 over HTTPS on the free tier)
 
-const SUSPICIOUS_ORGS = [
-    'tor', 'vpn', 'proxy', 'hosting', 'datacenter',
-    'digitalocean', 'linode', 'vultr', 'ovh', 'hetzner',
-    'amazon', 'google cloud', 'azure', 'serverius',
-];
-
-function assessRisk(data) {
-    const org = (data.org || '').toLowerCase();
-    const isp = (data.isp || '').toLowerCase();
-
-    const isSuspicious = SUSPICIOUS_ORGS.some(s =>
-        org.includes(s) || isp.includes(s)
-    );
-
-    if (isSuspicious) return { level: 'danger', label: 'High Risk' };
-
-    const highRiskCountries = ['CN', 'RU', 'KP', 'IR', 'SY'];
-    if (highRiskCountries.includes(data.countryCode))
-        return { level: 'warn', label: 'Elevated Risk' };
-
-    return { level: 'success', label: 'Low Risk' };
-}
+// The verdict badge comes from the shared scorer, window.SentinelIntel.scoreIP
+// (intel.js), so IP Lookup and Threat Intel always agree. It re-fetches
+// InternetDB alongside lookupExposure below: one duplicate keyless request per
+// lookup, accepted to keep the two independent.
+let ipLookupSeq = 0;   // ignore verdicts that resolve after a newer lookup started
 
 async function lookupIP(ip) {
     const loading = document.getElementById('ip-loading');
@@ -38,7 +21,7 @@ async function lookupIP(ip) {
     if (shodanPanel) shodanPanel.style.display = 'none';
 
     try {
-        const res = await fetch(`https://ipwho.is/${ip}`);
+        const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
         const raw = await res.json();
 
         loading.style.display = 'none';
@@ -63,8 +46,6 @@ async function lookupIP(ip) {
             org: raw.connection?.org || '',
         };
 
-        const risk = assessRisk(data);
-
         // Populate fields
         document.getElementById('result-ip').textContent = data.query;
         document.getElementById('result-org').textContent = data.org || data.isp || '—';
@@ -75,8 +56,23 @@ async function lookupIP(ip) {
         document.getElementById('result-isp').textContent = data.isp || '—';
         document.getElementById('result-coords').textContent = `${data.lat}, ${data.lon}`;
 
-        document.getElementById('result-risk-badge').innerHTML =
-            `<div class="alert-badge ${risk.level}">${risk.label}</div>`;
+        // Shared exposure verdict (short loading state, honest fallback)
+        const badge = document.getElementById('result-risk-badge');
+        const seq = ++ipLookupSeq;
+        let verdictText = 'pending';
+        setHTML(badge, html`<div class="alert-badge">Scoring…</div>`);
+        Promise.resolve()
+            .then(() => window.SentinelIntel.scoreIP(data.query))
+            .then(({ verdict: v }) => {
+                if (seq !== ipLookupSeq) return;
+                verdictText = `${v.label} (signal score ${v.score}, exposure-based)`;
+                setHTML(badge, html`<div class="alert-badge ${v.cls}" title="Exposure-based verdict, same as Threat Intel">${v.label}</div>`);
+            })
+            .catch(() => {
+                if (seq !== ipLookupSeq) return;
+                verdictText = 'verdict unavailable';
+                setHTML(badge, html`<div class="alert-badge">verdict unavailable</div>`);
+            });
 
         result.style.display = 'block';
 
@@ -110,7 +106,7 @@ Timezone   : ${data.timezone}
 ISP        : ${data.isp}
 Org        : ${data.org}
 Coordinates: ${data.lat}, ${data.lon}
-Risk Level : ${risk.label}
+Verdict    : ${verdictText}
       `.trim();
             navigator.clipboard.writeText(report);
             document.getElementById('copy-report-btn').textContent = 'Copied!';
@@ -143,19 +139,19 @@ async function lookupExposure(ip) {
     if (!panel || !body) return;
 
     panel.style.display = 'block';
-    body.innerHTML = '<div class="loading-row"><div class="spinner"></div><span>Querying exposure data…</span></div>';
+    setHTML(body, html`<div class="loading-row"><div class="spinner"></div><span>Querying exposure data…</span></div>`);
 
     let d;
     try {
-        const res = await fetch(`https://internetdb.shodan.io/${ip}`);
+        const res = await fetch(`https://internetdb.shodan.io/${encodeURIComponent(ip)}`);
         if (res.status === 404) {
-            body.innerHTML = '<div class="exposure-clean">✓ No exposed services found in Shodan\'s scan data for this IP.</div>';
+            setHTML(body, html`<div class="exposure-clean">✓ No exposed services found in Shodan's scan data for this IP.</div>`);
             return;
         }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         d = await res.json();
     } catch {
-        body.innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">Exposure data unavailable (network error).</div>';
+        setHTML(body, html`<div class="ip-exposure-na">Exposure data unavailable (network error).</div>`);
         return;
     }
 
@@ -165,59 +161,39 @@ async function lookupExposure(ip) {
     const hostnames = d.hostnames || [];
 
     if (!ports.length && !vulns.length && !tags.length) {
-        body.innerHTML = '<div class="exposure-clean">✓ No exposed services, CVEs, or tags in Shodan\'s scan data.</div>';
+        setHTML(body, html`<div class="exposure-clean">✓ No exposed services, CVEs, or tags in Shodan's scan data.</div>`);
         return;
     }
 
-    let html = '<div class="exposure-grid">';
+    const block = (label, tagsMarkup) =>
+        html`<div class="exposure-block"><span class="exposure-label">${label}</span><div class="exposure-tags">${tagsMarkup}</div></div>`;
 
-    // Open ports
-    html += '<div class="exposure-block"><span class="exposure-label">Open Ports</span><div class="exposure-tags">';
-    html += ports.length
+    const portTags = ports.length
         ? ports.map(p => {
             const name = KNOWN_PORTS[p];
             const risky = [23, 3389, 445, 5900, 6379, 27017, 9200, 3306, 5432, 1433].includes(p);
-            const label = escHtml(String(p));
-            return `<span class="port-tag${risky ? ' risky' : ''}" title="${escHtml(name || 'port ' + p)}">${label}${name ? ' · ' + escHtml(name) : ''}</span>`;
-        }).join('')
-        : '<span class="exposure-none">none</span>';
-    html += '</div></div>';
+            return html`<span class="port-tag${risky ? ' risky' : ''}" title="${name || 'port ' + p}">${p}${name ? ' · ' + name : ''}</span>`;
+        })
+        : html`<span class="exposure-none">none</span>`;
 
-    // Vulnerabilities
-    html += '<div class="exposure-block"><span class="exposure-label">Known Vulnerabilities</span><div class="exposure-tags">';
-    html += vulns.length
-        ? vulns.slice(0, 20).map(v =>
-            `<a class="cve-tag" href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v)}" target="_blank" rel="noopener">${escHtml(v)}</a>`
-          ).join('') + (vulns.length > 20 ? `<span class="exposure-none">+${vulns.length - 20} more</span>` : '')
-        : '<span class="exposure-none">none reported</span>';
-    html += '</div></div>';
-
-    // Tags
-    if (tags.length) {
-        html += '<div class="exposure-block"><span class="exposure-label">Tags</span><div class="exposure-tags">';
-        html += tags.map(t => `<span class="port-tag${['malware','c2','compromised','honeypot'].includes(t) ? ' risky' : ''}">${escHtml(t)}</span>`).join('');
-        html += '</div></div>';
-    }
-
-    // Hostnames
-    if (hostnames.length) {
-        html += '<div class="exposure-block"><span class="exposure-label">Hostnames</span><div class="exposure-tags">';
-        html += hostnames.slice(0, 8).map(h => `<span class="host-tag">${escHtml(h)}</span>`).join('');
-        html += '</div></div>';
-    }
-
-    html += '</div>';
+    const vulnTags = vulns.length
+        ? html`${vulns.slice(0, 20).map(v =>
+            html`<a class="cve-tag" href="${safeUrl('https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v))}" target="_blank" rel="noopener">${v}</a>`
+          )}${vulns.length > 20 && html`<span class="exposure-none">+${vulns.length - 20} more</span>`}`
+        : html`<span class="exposure-none">none reported</span>`;
 
     // Summary line
     const flags = [];
-    if (vulns.length) flags.push(`<strong style="color:var(--red)">${vulns.length} known CVE${vulns.length === 1 ? '' : 's'}</strong>`);
+    if (vulns.length) flags.push(html`<strong class="ip-flag">${vulns.length} known CVE${vulns.length === 1 ? '' : 's'}</strong>`);
     if (ports.length) flags.push(`${ports.length} open port${ports.length === 1 ? '' : 's'}`);
-    if (tags.some(t => ['malware','c2','compromised'].includes(t))) flags.push(`<strong style="color:var(--red)">flagged malicious</strong>`);
-    if (flags.length) {
-        html = `<div class="exposure-summary">${flags.join(' · ')}</div>` + html;
-    }
+    if (tags.some(t => ['malware','c2','compromised'].includes(t))) flags.push(html`<strong class="ip-flag">flagged malicious</strong>`);
 
-    body.innerHTML = html;
+    setHTML(body, html`${flags.length > 0 && html`<div class="exposure-summary">${flags.map((f, i) => html`${i ? ' · ' : ''}${f}`)}</div>`}<div class="exposure-grid">${[
+        block('Open Ports', portTags),
+        block('Known Vulnerabilities', vulnTags),
+        tags.length > 0 && block('Tags', tags.map(t => html`<span class="port-tag${['malware','c2','compromised','honeypot'].includes(t) ? ' risky' : ''}">${t}</span>`)),
+        hostnames.length > 0 && block('Hostnames', hostnames.slice(0, 8).map(h => html`<span class="host-tag">${h}</span>`)),
+    ]}</div>`);
 }
 
 // ── Detect My Public IP (ipify API) ────────────────

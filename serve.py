@@ -20,9 +20,9 @@ from urllib.parse import unquote
 
 class NoStaleHandler(SimpleHTTPRequestHandler):
     def send_head(self):
-        # Never serve dotfiles/dirs (.git, .env, .claude) or the backend source.
+        # Never serve dotfiles/dirs (.git, .env, .claude).
         parts = unquote(self.path.split("?")[0].split("#")[0]).replace("\\", "/").strip("/").split("/")
-        if any(p.startswith(".") for p in parts) or parts[0] == "backend":
+        if any(p.startswith(".") for p in parts):
             self.send_error(404)
             return None
         return super().send_head()

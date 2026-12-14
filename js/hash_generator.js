@@ -25,7 +25,7 @@ function renderHashResults(hashes) {
   if (!results) return;
 
   results.style.display = 'flex';
-  results.innerHTML = `
+  setHTML(results, html`
     <div class="hash-row">
       <div class="hash-algo">SHA-256</div>
       <div class="hash-val" id="hash-sha256">${hashes.sha256}</div>
@@ -41,7 +41,7 @@ function renderHashResults(hashes) {
       <div class="hash-val" id="hash-sha512">${hashes.sha512}</div>
       <button class="copy-hash-btn" data-copy-hash="hash-sha512">Copy</button>
     </div>
-  `;
+  `);
 }
 
 function copyHash(id, btn) {
@@ -71,9 +71,9 @@ async function verifyHash() {
   const match = actual === expected;
   resultEl.style.display = 'flex';
   resultEl.className     = `verify-result ${match ? 'success' : 'danger'}`;
-  resultEl.innerHTML     = match
-    ? `<span>✓ Hash matches — input is authentic</span>`
-    : `<span>✕ Hash does not match — input may be tampered</span><span class="result-raw">Expected: ${escHtml(expected)}<br>Got: ${actual}</span>`;
+  setHTML(resultEl, match
+    ? html`<span>✓ Hash matches — input is authentic</span>`
+    : html`<span>✕ Hash does not match — input may be tampered</span><span class="result-raw">Expected: ${expected}<br>Got: ${actual}</span>`);
 
   showToast(match ? 'Hash verified — match!' : 'Hash mismatch detected', match ? 'success' : 'danger');
 }
@@ -120,21 +120,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const kind = /^[0-9a-f]+$/i.test(hash) ? { 32: 'MD5', 40: 'SHA-1', 64: 'SHA-256' }[hash.length] : null;
     if (!kind) {
       lookupEl.style.display = 'block';
-      lookupEl.innerHTML = `<div class="intel-noev" style="padding:10px 0">Not a recognizable hash (need 32, 40, or 64 hex chars).</div>`;
+      setHTML(lookupEl, html`<div class="intel-noev hash-noev">Not a recognizable hash (need 32, 40, or 64 hex chars).</div>`);
       return;
     }
     const h = encodeURIComponent(hash);
     lookupEl.style.display = 'block';
     // Reputation APIs (VT / MalwareBazaar / CIRCL) require keys and block browser
     // CORS — deep-linking the hash into their web UIs is the honest client-side play.
-    lookupEl.innerHTML = `
-      ${fileName ? `<div class="intel-kv" style="margin-top:10px"><b>File</b><span>${escHtml(fileName)}</span></div>` : ''}
-      <div class="intel-kv"><b>${kind}</b><span class="mono">${escHtml(hash)}</span></div>
+    setHTML(lookupEl, html`
+      ${fileName && html`<div class="intel-kv hash-file"><b>File</b><span>${fileName}</span></div>`}
+      <div class="intel-kv"><b>${kind}</b><span class="mono">${hash}</span></div>
       <div class="intel-pivots">
         <a class="ioc-pivot" href="https://www.virustotal.com/gui/file/${h}" target="_blank" rel="noopener">VirusTotal ↗</a>
         <a class="ioc-pivot" href="https://bazaar.abuse.ch/browse.php?search=hash%3A${h}" target="_blank" rel="noopener">MalwareBazaar ↗</a>
-        <button class="ioc-copy" data-copy="${escHtml(hash)}">Copy</button>
-      </div>`;
+        <button class="ioc-copy" data-copy="${hash}">Copy</button>
+      </div>`);
   }
 
   document.getElementById('hashfile-input')?.addEventListener('change', async (e) => {

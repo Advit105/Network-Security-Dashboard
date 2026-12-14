@@ -107,16 +107,16 @@
   // ── Render ────────────────────────────────────────
   const ICONS = { pass: '✓', warn: '!', fail: '✕' };
   function render(results) {
-    $('email-results').innerHTML = results.map((r) => `
+    setHTML($('email-results'), html`${results.map((r) => html`
       <div class="finding-row">
         <span class="finding-icon ${r.status}">${ICONS[r.status]}</span>
         <div class="finding-body">
           <span class="finding-title">${r.title}</span>
           <span class="finding-detail">${r.detail}</span>
-          ${r.record ? `<code class="finding-record">${escHtml(r.record)}</code>` : ''}
+          ${r.record ? html`<code class="finding-record">${r.record}</code>` : ''}
         </div>
       </div>
-    `).join('');
+    `)}`);
     const g = grade(results);
     const badge = $('email-grade');
     badge.textContent = g.label;

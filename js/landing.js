@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════
 // SENTINELX — landing page
-// Digital rain, boot sequence, and a live terminal
-// prompt. Launching redirects to app.html (the SPA).
+// Digital rain, parallax and scroll reveals.
+// Launching redirects to app.html (the SPA).
 // ═══════════════════════════════════════════════════
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,7 +9,7 @@ const APP_URL = 'app.html';
 
 // ── Digital rain ───────────────────────────────────
 // Classic column rain; characters near the pointer get
-// highlighted in Kali blue so the backdrop reacts to you.
+// highlighted in blue so the backdrop reacts to you.
 const rain = (() => {
     const canvas = document.getElementById('rain');
     const ctx = canvas.getContext('2d');
@@ -64,29 +64,14 @@ const rain = (() => {
     };
 })();
 
-// ── Parallax: mouse + scroll ───────────────────────
-// The dragon composes both inputs (mouse drift + scroll lag);
-// hero layers scroll away at different speeds, and each
+// ── Parallax: scroll ───────────────────────────────
+// Hero layers scroll away at different speeds, and each
 // section's giant ghost type drifts relative to the viewport.
-const dragon = document.getElementById('dragon');
 const heroTitle = document.querySelector('.glitch');
 const heroTag = document.querySelector('.tagline');
-const px = { mx: 0, my: 0, sy: 0 };
+const px = { sy: 0 };
 
-function paintDragon() {
-    if (!dragon) return;
-    dragon.style.transform =
-        `translate(${(px.mx * 14).toFixed(1)}px, ${(px.my * 10 + px.sy * 0.45).toFixed(1)}px)` +
-        ` rotate(${(px.mx * 1.6).toFixed(2)}deg)`;
-}
-
-addEventListener('pointermove', (e) => {
-    rain.pointer(e.clientX, e.clientY);
-    if (REDUCED) return;
-    px.mx = (e.clientX / innerWidth - 0.5);
-    px.my = (e.clientY / innerHeight - 0.5);
-    paintDragon();
-});
+addEventListener('pointermove', (e) => rain.pointer(e.clientX, e.clientY));
 
 const parallaxBgs = () => document.querySelectorAll('.lsec-bg');
 let scrollTick = false;
@@ -98,7 +83,6 @@ function parallaxFrame() {
     vel = vel * 0.6 + (px.sy - lastSy) * 0.4;
     lastSy = px.sy;
     const skew = Math.max(-9, Math.min(9, vel * 0.10));
-    paintDragon();
     // Hero text scrolls away slower than the page → depth
     if (heroTitle) heroTitle.style.transform = `translateY(${(px.sy * 0.22).toFixed(1)}px)`;
     if (heroTag) heroTag.style.transform = `translateY(${(px.sy * 0.14).toFixed(1)}px)`;
@@ -177,67 +161,6 @@ function checkReveals() {
     });
 }
 
-// ── Terminal ───────────────────────────────────────
-const out = document.getElementById('term-out');
-const term = document.getElementById('term');
-const inputLine = document.getElementById('term-input-line');
-const typedEl = document.getElementById('term-typed');
-
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-function println(html = '') {
-    const div = document.createElement('div');
-    div.className = 'term-line';
-    div.innerHTML = html;
-    out.appendChild(div);
-    term.scrollTop = term.scrollHeight;
-}
-
-// ── Boot sequence ──────────────────────────────────
-// Every line states something true about the app; any
-// keypress or click skips straight to the prompt.
-// A function (not a const) so the module count always
-// reads live from TOOLS — it can never go stale again.
-function bootLines() {
-    return [
-        `<span class="dim">[</span><span class="ok"> ok </span><span class="dim">]</span> sentinelx console <span class="white">v2.1.0</span>`,
-        `<span class="dim">[</span><span class="ok"> ok </span><span class="dim">]</span> ${TOOLS.length} tool modules registered`,
-        `<span class="dim">[</span><span class="ok"> ok </span><span class="dim">]</span> intel sources: <span class="blue">nvd · epss · shodan internetdb · crt.sh · rdap · ripestat · google doh</span>`,
-        `<span class="dim">[</span><span class="ok"> ok </span><span class="dim">]</span> web crypto api: ${window.crypto && crypto.subtle ? '<span class="ok">available</span>' : '<span class="err">unavailable</span>'}`,
-        `<span class="dim">[</span><span class="ok"> ok </span><span class="dim">]</span> access level: <span class="white">guest</span> — no account required`,
-        `<span class="dim">ready. type</span> <span class="blue">help</span> <span class="dim">or press</span> <span class="white">enter</span><span class="dim">.</span>`,
-    ];
-}
-
-let booting = true;
-let bootTimer = null;
-
-function finishBoot() {
-    if (!booting) return;
-    booting = false;
-    clearTimeout(bootTimer);
-    out.innerHTML = '';
-    bootLines().forEach((l) => println(l));
-    inputLine.style.display = '';
-    document.getElementById('enter-btn').classList.add('show');
-    document.getElementById('hint').classList.add('show');
-    document.getElementById('scroll-cue')?.classList.add('show');
-    term.scrollTop = term.scrollHeight;
-}
-
-function boot() {
-    if (REDUCED) { finishBoot(); return; }
-    const lines = bootLines();
-    let i = 0;
-    (function next() {
-        if (!booting) return;
-        if (i >= lines.length) { finishBoot(); return; }
-        println(lines[i]);
-        i += 1;
-        bootTimer = setTimeout(next, 260 + Math.random() * 240);
-    })();
-}
-
 // ── Launch ─────────────────────────────────────────
 function launch(hash = '') {
     document.body.classList.add('warp');
@@ -246,20 +169,19 @@ function launch(hash = '') {
 document.getElementById('enter-btn').addEventListener('click', () => launch());
 document.querySelectorAll('[data-launch]').forEach((el) => el.addEventListener('click', () => launch()));
 
-// ── Commands ───────────────────────────────────────
+// ── Modules ────────────────────────────────────────
 const TOOLS = [
     ['intel',     'threat intel',      'any indicator \u2192 every keyless source + exposure verdict'],
-    ['cases',     'investigation cases', 'group indicators & notes \u2014 synced to your account'],
+    ['cases',     'investigation cases', 'group indicators & notes into one investigation'],
     ['logs',      'log analyzer',      'extract & geolocate attackers from raw logs'],
     ['ips',       'ip lookup',         'geo, isp and exposed ports for any address'],
     ['dns',       'dns lookup',        'live records via google dns-over-https'],
-    ['blocklist', 'blocklist manager', 'your blocklist — synced when signed in'],
+    ['blocklist', 'blocklist manager', 'track the indicators you have blocked'],
     ['hash',      'hash intel',        'hash files locally + one-click reputation pivots'],
     ['password',  'credential exposure', 'k-anonymous breach check via haveibeenpwned'],
     ['ssl',       'ssl inspector',     'certificate transparency + subdomain discovery'],
     ['email',     'email security',    'spf / dkim / dmarc / dnssec audit'],
-    ['cve',       'cve feed',          'live vulnerabilities from the nvd'],
-    ['abuseipdb', 'abuseipdb',         'ip reputation scores & abuse reports'],
+    ['cve',       'cve feed',          'recent vulnerabilities from the nvd'],
     ['typosquat', 'typosquat scanner', 'find live look-alike phishing domains'],
     ['ioc',       'ioc extractor',     'pull indicators out of any report — refang, pivot'],
     ['whois',     'whois / rdap',      'domain age & registration intel, keyless'],
@@ -270,101 +192,19 @@ const TOOLS = [
 function renderArsenal() {
     const grid = document.getElementById('arsenal-grid');
     if (!grid) return;
-    grid.innerHTML = TOOLS.map(([hash, name, desc]) => `
+    setHTML(grid, html`${TOOLS.map(([hash, name, desc]) => html`
         <a class="ars-card reveal" href="${APP_URL}#${hash}">
             <span class="ars-hash">#${hash}</span>
             <div class="ars-name">${name}</div>
             <div class="ars-desc">${desc}</div>
-        </a>`).join('');
+        </a>`)}`);
     // Keep the section subtitle's module count truthful automatically
     const sub = document.getElementById('arsenal-sub');
-    if (sub) sub.textContent = `${TOOLS.length} modules · live data · runs in your browser`;
+    if (sub) sub.textContent = `${TOOLS.length} modules · keyless public sources · runs in your browser`;
 }
-
-const COMMANDS = {
-    help() {
-        println(`<span class="white">available commands</span>`);
-        println(`  <span class="blue">enter</span>      launch the console`);
-        println(`  <span class="blue">tools</span>      list every module (clickable)`);
-        println(`  <span class="blue">neofetch</span>   show session info`);
-        println(`  <span class="blue">whoami</span>     current operator`);
-        println(`  <span class="blue">date</span>       current time`);
-        println(`  <span class="blue">clear</span>      wipe the screen`);
-        println(`  <span class="blue">exit</span>       …`);
-    },
-    enter: () => launch(),
-    launch: () => launch(),
-    start: () => launch(),
-    open: () => launch(),
-    tools() {
-        TOOLS.forEach(([hash, name, desc]) =>
-            println(`  <a href="${APP_URL}#${hash}">#${hash}</a> <span class="dim">— ${name}: ${desc}</span>`));
-        println(`<span class="dim">click one, or</span> <span class="blue">enter</span> <span class="dim">for the dashboard.</span>`);
-    },
-    neofetch() {
-        const ua = navigator.userAgent;
-        const browser =
-            ua.includes('Firefox') ? 'firefox' :
-            ua.includes('Edg') ? 'edge' :
-            ua.includes('Chrome') ? 'chrome' :
-            ua.includes('Safari') ? 'safari' : 'unknown';
-        const os =
-            ua.includes('Mac') ? 'macos' :
-            ua.includes('Win') ? 'windows' :
-            ua.includes('Linux') ? 'linux' : 'unknown';
-        println(`<span class="blue">guest</span><span class="dim">@</span><span class="blue">sentinelx</span>`);
-        println(`<span class="dim">─────────────────</span>`);
-        println(`<span class="white">host</span><span class="dim">:</span>     sentinelx soc console v2.1.0`);
-        println(`<span class="white">client</span><span class="dim">:</span>   ${browser} on ${os}`);
-        println(`<span class="white">viewport</span><span class="dim">:</span> ${innerWidth}×${innerHeight}`);
-        println(`<span class="white">lang</span><span class="dim">:</span>     ${navigator.language}`);
-        println(`<span class="white">tz</span><span class="dim">:</span>       ${Intl.DateTimeFormat().resolvedOptions().timeZone}`);
-        println(`<span class="white">online</span><span class="dim">:</span>   ${navigator.onLine}`);
-    },
-    whoami: () => println('guest — sign in from the sidebar to sync your blocklist'),
-    date: () => println(new Date().toString()),
-    clear() { out.innerHTML = ''; },
-    exit: () => println(`<span class="dim">there is no escape. type</span> <span class="blue">enter</span><span class="dim">.</span>`),
-};
-
-let buffer = '';
-
-function runCommand(raw) {
-    const cmd = raw.trim().toLowerCase();
-    println(`<span class="ps1">guest@sentinelx:~$</span>${esc(raw)}`);
-    if (cmd === '') { launch(); return; }
-    if (cmd.startsWith('sudo')) { println(`<span class="err">permission denied:</span> nice try.`); return; }
-    const fn = COMMANDS[cmd];
-    if (fn) fn();
-    else println(`<span class="err">command not found:</span> ${esc(cmd)} <span class="dim">— try</span> <span class="blue">help</span>`);
-    term.scrollTop = term.scrollHeight;
-}
-
-// Type-anywhere input: the whole page is the terminal.
-addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (booting) { finishBoot(); return; }
-
-    if (e.key === 'Enter') {
-        const raw = buffer;
-        buffer = '';
-        typedEl.textContent = '';
-        runCommand(raw);
-    } else if (e.key === 'Backspace') {
-        buffer = buffer.slice(0, -1);
-        typedEl.textContent = buffer;
-    } else if (e.key.length === 1 && buffer.length < 60) {
-        // Mid-command, space belongs to the terminal, not page scroll
-        if (e.key === ' ' && buffer.length > 0) e.preventDefault();
-        buffer += e.key;
-        typedEl.textContent = buffer;
-    }
-});
-addEventListener('click', () => { if (booting) finishBoot(); });
 
 // ── Init ───────────────────────────────────────────
 rain.start();
-boot();
 renderArsenal();
 watchReveals();
 if (!REDUCED) parallaxFrame();

@@ -45,13 +45,15 @@ function renderDNSResults(domain, queryType, data) {
     const tbody = document.getElementById('dns-tbody');
     const summary = document.getElementById('dns-summary');
 
-    summary.innerHTML = `
-        <span style="font-family:var(--f-mono);font-size:12px;color:var(--text-2)">${escHtml(domain)}</span>
+    setHTML(summary, html`
+        <span class="dns-domain">${domain}</span>
         <div class="alert-badge info">${data.Answer.length} records</div>
-        <div class="alert-badge success">${escHtml(queryType)}</div>
-    `;
+        <div class="alert-badge success">${queryType}</div>
+    `);
 
-    tbody.innerHTML = data.Answer.map(record => {
+    // record.data / record.name are attacker-controlled (any domain's TXT
+    // can contain markup); the html tag escapes every interpolation.
+    setHTML(tbody, html`${data.Answer.map(record => {
         const typeName = getRecordTypeName(record.type);
         let value = record.data || '—';
 
@@ -63,16 +65,14 @@ function renderDNSResults(domain, queryType, data) {
         // Truncate very long values
         const displayVal = value.length > 80 ? value.slice(0, 77) + '...' : value;
 
-        // record.data / record.name are attacker-controlled (any domain's TXT
-        // can contain markup) — always escaped before hitting innerHTML.
-        return `
+        return html`
         <tr>
-            <td><div class="alert-badge info" style="font-size:10px">${escHtml(typeName)}</div></td>
-            <td style="font-family:var(--f-mono);font-size:12px;color:var(--text-1)">${escHtml(record.name)}</td>
-            <td style="font-family:var(--f-mono);font-size:12px;color:var(--cyan-ink);word-break:break-all" title="${escHtml(value)}">${escHtml(displayVal)}</td>
-            <td style="font-family:var(--f-mono);font-size:11px;color:var(--text-3)">${record.TTL}s</td>
+            <td><div class="alert-badge info dns-type-badge">${typeName}</div></td>
+            <td class="dns-name">${record.name}</td>
+            <td class="dns-val" title="${value}">${displayVal}</td>
+            <td class="dns-ttl">${record.TTL}s</td>
         </tr>`;
-    }).join('');
+    })}`);
 
     panel.style.display = 'flex';
 }
