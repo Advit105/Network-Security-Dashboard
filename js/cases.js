@@ -1,59 +1,39 @@
 // ═══════════════════════════════════════════════════
 //  cases.js — Investigation Cases: group indicators (IPs,
 //  domains, hashes, URLs) + notes into named cases.
-//  Guest → localStorage; signed in → Firestore (synced per
-//  user) via GAuth.store. No inline handlers (CSP-safe).
+//  Stored in localStorage only. No inline handlers (CSP-safe).
 // ═══════════════════════════════════════════════════
 (function () {
   'use strict';
 
   const KEY = 'sentinelx_cases';
-  const signedIn = () => !!(window.GAuth && GAuth.isSignedIn());
-  const isLocal = (id) => String(id).startsWith('local-');
 
   let selectedId = null;
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
   const save = (list) => localStorage.setItem(KEY, JSON.stringify(list));
 
-  // ── Mutations (localStorage always; mirror to Firestore when signed in) ──
-  async function createCase() {
-    const c = { name: 'Untitled case', notes: '', items: [], created: new Date().toISOString() };
-    if (signedIn()) { try { c.id = await GAuth.store.addCase(c); } catch { c.id = 'local-' + Date.now(); } }
-    else c.id = 'local-' + Date.now();
+  // ── Mutations ──
+  function createCase() {
+    const c = { id: 'local-' + Date.now(), name: 'Untitled case', notes: '', items: [], created: new Date().toISOString() };
     const list = load(); list.unshift(c); save(list);
     selectedId = c.id; render();
   }
 
   // Save a field change. Never re-renders the detail panel (would clobber the
   // input the user is typing in); callers refresh sub-sections as needed.
-  async function patchCase(id, patch) {
+  function patchCase(id, patch) {
     const list = load();
     const c = list.find(x => x.id === id); if (!c) return;
     Object.assign(c, patch); save(list); renderList();
-    if (signedIn() && !isLocal(id)) { try { await GAuth.store.updateCase(id, patch); } catch {} }
   }
 
-  async function removeCase(id) {
+  function removeCase(id) {
     if (!id || !confirm('Delete this case?')) return;
     save(load().filter(x => x.id !== id));
     if (selectedId === id) selectedId = null;
     render();
-    if (signedIn() && !isLocal(id)) { try { await GAuth.store.deleteCase(id); } catch {} }
   }
-
-  // ── Sign-in hydrate: push guest cases up first (no data loss), then load all ──
-  window.hydrateCasesFromServer = async () => {
-    if (!signedIn()) return;
-    try {
-      for (const c of load().filter(x => isLocal(x.id))) {
-        const { id, ...data } = c;
-        await GAuth.store.addCase(data);
-      }
-      save(await GAuth.store.listCases());
-      render();
-    } catch (e) { console.warn('cases hydrate failed:', e); }
-  };
 
   // ── Render ──
   function render() { renderList(); renderDetail(); }
@@ -89,7 +69,7 @@
     if (!c) {
       setHTML(el, html`<div class="cases-empty">
         <div class="cases-empty-title">No case selected</div>
-        <div class="cases-empty-sub">Create a case to collect the IPs, domains, hashes and notes from an investigation in one place${signedIn() ? ' — synced to your account' : ''}.</div>
+        <div class="cases-empty-sub">Create a case to collect the IPs, domains, hashes and notes from an investigation in one place.</div>
       </div>`);
       return;
     }

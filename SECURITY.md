@@ -21,7 +21,7 @@ Out of scope:
 
 ## What the app stores, and where
 
-Everything stays in your browser unless you sign in with Google.
+Everything stays in your browser. There are no accounts and no cloud sync.
 
 | Where | Key | Contents |
 |---|---|---|
@@ -32,35 +32,29 @@ Everything stays in your browser unless you sign in with Google.
 | localStorage | `nsd_theme` | Theme preference |
 | sessionStorage | `sentinelx_anthropic_key` | Your Anthropic API key, if set. It is cleared when the tab closes. |
 
-The Google sync code also uses two small helper keys:
-
-- `sentinelx_blocklist_guest`, the guest blocklist used while sync is active.
-- `sentinelx_retire_dismissed`, which records that the retirement notice was dismissed.
-
-**Firestore (only while Google sync remains):**
-
-- When you are signed in, your blocklist and cases are stored under `users/{uid}/` in Firestore.
-- [firestore.rules](firestore.rules) restricts each user to their own documents.
-- Google sign-in is being retired. Use **Settings > Data Management > Export backup** to keep a JSON copy. When you are signed in, the backup includes the cloud copy.
+| localStorage | `sentinelx_watchlist` | IPs you chose to watch (never exported as firewall rules) |
 
 **Settings > Clear All Data** does the following:
 
-1. Signs you out.
-2. Deletes the Cache Storage caches and the Firebase auth IndexedDB (`firebaseLocalStorageDb`).
-3. Clears localStorage and sessionStorage.
+1. Deletes the Cache Storage caches and any leftover IndexedDB from the retired Google sign-in (`firebaseLocalStorageDb`).
+2. Clears localStorage and sessionStorage.
+
+Google sign-in and Firestore sync were removed. On first load after the update, the app deletes the leftover Firebase IndexedDB once.
 
 ## Safe rendering
 
 - All dynamic markup is built with one escape-by-default `html` tagged template and written through one sink, `setHTML()`, both in `js/util.js`.
 - `setHTML()` uses a single Trusted Types policy, `sentinelx-html`, which accepts only output of the `html` tag.
   There is no default policy and no passthrough policy.
-- Trusted Types is **not enforced yet**. It will be enforced in the meta CSP once Firebase is gone and a Playwright run shows zero violations.
+- Trusted Types is **enforced** in the meta CSP (`require-trusted-types-for 'script'; trusted-types sentinelx-html`). The same policy's `createScriptURL` accepts only `sw.js`, for service worker registration.
+- `tests/trusted-types.spec.js` walks every page and fails on any violation.
 
 ## Content Security Policy
 
 `app.html` carries a strict CSP in a `<meta>` tag:
 
-- `script-src 'self'` plus the Google/Firebase hosts. Those hosts are needed only until Google sync is retired. There is no `unsafe-inline`.
+- `script-src 'self'` only, with no third-party hosts and no `unsafe-inline`.
+- `frame-src 'none'`.
 - `style-src 'self'` with no `'unsafe-inline'`. Inline styles were moved to classes.
 - `font-src 'self'`: IBM Plex is self-hosted, so the app makes no Google Fonts requests.
 - `img-src 'self' data: blob:`.
@@ -88,7 +82,7 @@ The `check` job runs [`python3 scripts/check.py`](scripts/check.py) (also `npm r
 - `node --check` fails on any `js/*.js` file. ES modules are checked as `.mjs` copies in a temporary directory.
 - A Node self-check fails. A self-check is any JS file containing `require.main === module`.
 
-The `e2e` job runs the Playwright suite in `tests/` on the current Node LTS with Playwright's bundled Chromium (`npm ci`, `npx playwright install --with-deps chromium`, `npx playwright test`). It uploads the HTML report as an artifact when the job fails. Locally, `npm test` uses the installed Google Chrome. The suite is hermetic. A shared fixture answers ipwho.is, InternetDB, dns.google, crt.sh, RIPEstat, Onionoo, NVD, EPSS, the IANA RDAP bootstrap and `rdap.verisign.com` from small JSON fixtures, and aborts every other non-localhost request, including Firebase and Google sign-in. Any page error or console error fails a test, except noise from those blocked hosts. The specs are:
+The `e2e` job runs the Playwright suite in `tests/` on the current Node LTS with Playwright's bundled Chromium (`npm ci`, `npx playwright install --with-deps chromium`, `npx playwright test`). It uploads the HTML report as an artifact when the job fails. Locally, `npm test` uses the installed Google Chrome. The suite is hermetic. A shared fixture answers ipwho.is, InternetDB, dns.google, crt.sh, RIPEstat, Onionoo, NVD, EPSS, the IANA RDAP bootstrap and `rdap.verisign.com` from small JSON fixtures, and aborts every other non-localhost request. Any page error or console error fails a test. The specs are:
 
 - **smoke:** every page loads by deep link (active page, heading, `document.title`, `aria-current`). A fast Back/Forward walk keeps the page, heading and hash in sync. `index.html` loads cleanly and its enter button opens the console.
 - **pivot:** an IP found by IOC extraction pivots into IP Lookup with the input filled.

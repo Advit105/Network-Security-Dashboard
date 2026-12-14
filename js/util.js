@@ -55,10 +55,18 @@
         if (passing === null || s !== passing) throw new TypeError('sentinelx-html only renders html`` output');
         return s;
       },
+      // The only script URL the app loads at runtime is its own service worker.
+      createScriptURL(u) {
+        if (u !== 'sw.js') throw new TypeError('sentinelx-html only allows the sw.js script URL');
+        return u;
+      },
     }) ?? null;
   } catch (e) {
     console.warn('Trusted Types policy unavailable:', e);
   }
+
+  // Trusted Types: navigator.serviceWorker.register needs a TrustedScriptURL.
+  root.SentinelSWURL = () => (policy ? policy.createScriptURL('sw.js') : 'sw.js');
 
   function setHTML(el, value) {
     if (!SafeHTML.is(value)) throw new TypeError('setHTML() only accepts html`` output');

@@ -1,8 +1,7 @@
 // ═══════════════════════════════════════════════════
-//  backup.js — JSON backup export/import + the Google sign-in UI
-//  (modal, sidebar account widget, Settings "Cloud sync" panel and the
-//  retirement notice). Classic script on purpose: it keeps working when the
-//  gauth.js module fails to load, and then says sign-in is unavailable.
+//  backup.js — JSON backup export/import (Settings → Data Management).
+//  Backups from the retired Google-sync era may carry a cloud section;
+//  import still merges it.
 //
 //  window.SentinelBackup = { exportAll(), importFile(file) }
 //  Node self-check for the validator / sanitiser / merge:  node js/backup.js
@@ -219,30 +218,16 @@
   const readLocal = () => ({
     blocklist: arr(K.blocklist), cases: arr(K.cases), intel_history: arr(K.hist), theme: localStorage.getItem(K.theme),
   });
-  const signedIn = () => !!window.GAuth?.isSignedIn?.();
 
-  async function exportAll() {
-    let cloud = null;
-    if (signedIn()) {
-      try {
-        const [blocklist, cases, prefs] = await Promise.all([
-          GAuth.store.listBlocklist(), GAuth.store.listCases(), GAuth.loadPrefs?.(),
-        ]);
-        cloud = { blocklist, cases, prefs };
-      } catch (e) {
-        console.warn('cloud export failed:', e);
-        toast('Could not read your cloud copy; exporting this device only', 'warn');
-      }
-    }
-    const doc = buildExport(readLocal(), cloud);
+  function exportAll() {
+    const doc = buildExport(readLocal(), null);
     const day = new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD, local date
     SentinelDownload(`sentinelx-backup-${day}.json`, JSON.stringify(doc, null, 2), 'application/json');
-    toast(`Backup exported${cloud ? ' (includes your cloud copy)' : ''}`, 'success');
+    toast('Backup exported', 'success');
   }
 
   async function importFile(file) {
     if (!file) return;
-    if (signedIn()) { toast('Sign out first: imports go to this device only, and cloud sync is being retired', 'warn'); return; }
     if (file.size > MAX_BYTES) { toast('Backup file is larger than 5 MB; not imported', 'danger'); return; }
     let text;
     try { text = await file.text(); } catch { toast('Could not read that file', 'danger'); return; }
@@ -269,95 +254,7 @@
 
   window.SentinelBackup = { exportAll, importFile };
 
-  // ── Auth modal + account widget + cloud panel + retirement notice ──
-  const DISMISS_KEY = 'sentinelx_retire_dismissed';
-  const userNow = () => {
-    const u = window.GAuth?.user?.();
-    return u ? { email: u.email || '', name: u.displayName || '' } : null;
-  };
-  const unavailable = () => !window.GAuth
-    ? 'Google sign-in is unavailable right now (it could not load). Everything else works without an account.'
-    : window.GAuth.configured === false ? 'Google sign-in isn’t configured on this site.' : '';
-
-  function render(user) {
-    const signin = $('account-signin'), info = $('account-info');
-    if (signin && info) {
-      signin.style.display = user ? 'none' : 'flex';
-      info.style.display = user ? 'flex' : 'none';
-      if (user) {
-        info.setAttribute('data-tip', user.email || 'Google account');
-        const avatar = $('account-avatar'), email = $('account-email'), st = $('account-status');
-        if (avatar) avatar.textContent = (user.email[0] || user.name[0] || 'G').toUpperCase();
-        if (email) email.textContent = user.email || user.name || 'Google account';
-        if (st) { st.textContent = 'Synced'; st.className = 'account-status'; }
-      }
-    }
-    const state = $('cloud-sync-state');
-    if (state) state.textContent = user ? `Signed in as ${user.email || user.name || 'Google account'}` : (unavailable() || 'Not signed in');
-    const cin = $('cloud-signin'), cout = $('cloud-signout');
-    if (cin) { cin.hidden = !!user; cin.disabled = !!unavailable(); }
-    if (cout) cout.hidden = !user;
-    const notice = $('cloud-retire');
-    if (notice) notice.hidden = !user || sessionStorage.getItem(DISMISS_KEY) === '1';
-  }
-
-  function openAuth() {
-    const modal = $('auth-modal');
-    if (!modal) return;
-    const why = unavailable();
-    if (why) {
-      const sub = $('auth-sub');
-      if (sub) sub.textContent = why;
-      const g = $('auth-google');
-      if (g) g.disabled = true;
-    }
-    modal.classList.add('modal-open');   // main.js moves focus in and restores it on close
-  }
-  const closeAuth = () => $('auth-modal')?.classList.remove('modal-open');
-
-  function googleSignIn() {
-    const why = unavailable();
-    if (why) { toast(why, 'warn'); return; }
-    GAuth.signIn();   // reports its own failures
-  }
-
-  // Sign-out hygiene: nothing from the account stays on a shared device.
-  function afterSignOut() {
-    for (const k of [K.cases, K.hist, 'sentinelx_geo_cache_v2']) localStorage.removeItem(k);
-    sessionStorage.removeItem('sentinelx_anthropic_key');
-    window.refreshCases?.();
-  }
-
-  document.addEventListener('sentinel:auth', (e) => {
-    const { user, signedOut } = e.detail || {};
-    render(user || null);
-    if (user && $('auth-modal')?.classList.contains('modal-open')) {
-      closeAuth();
-      $('account-signout')?.focus();   // the trigger (#account-signin) is now hidden
-    }
-    if (signedOut) afterSignOut();
-  });
-
   function init() {
-    render(userNow());
-    $('account-signin')?.addEventListener('click', openAuth);
-    $('auth-close')?.addEventListener('click', closeAuth);
-    $('auth-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeAuth(); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && $('auth-modal')?.classList.contains('modal-open')) closeAuth();
-    });
-    $('auth-google')?.addEventListener('click', googleSignIn);
-    $('cloud-signin')?.addEventListener('click', googleSignIn);
-    const signOut = () => window.GAuth?.signOut?.();
-    $('account-signout')?.addEventListener('click', signOut);
-    $('cloud-signout')?.addEventListener('click', signOut);
-
-    $('cloud-retire-dismiss')?.addEventListener('click', () => {
-      sessionStorage.setItem(DISMISS_KEY, '1');
-      const n = $('cloud-retire');
-      if (n) n.hidden = true;
-    });
-
     // Every export button carries data-backup="export" (settings, panel, notice).
     document.addEventListener('click', (e) => {
       if (e.target.closest?.('[data-backup="export"]')) exportAll();

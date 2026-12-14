@@ -20,14 +20,6 @@ The fonts are self-hosted and served from the same origin. The app makes no Goog
 - Generated from <https://data.iana.org/TLD/tlds-alpha-by-domain.txt>, version 2026121200
 - This is a factual list published by IANA. No licence text comes with the file.
 
-## Firebase JS SDK (loaded at runtime while Google sync remains)
-
-- Modules: `firebase-app`, `firebase-auth`, `firebase-firestore` and `firebase-app-check`, version 10.12.2.
-  They are loaded from `https://www.gstatic.com/firebasejs/` by `js/gauth.js`.
-- Copyright: Google LLC
-- Licence: Apache License 2.0 (<https://github.com/firebase/firebase-js-sdk/blob/main/LICENSE>)
-- The SDK is not vendored into this repository. It will be removed when Google sign-in is retired.
-
 ## Inline SVG icons in `app.html`
 
 These were compared against the upstream sources on 2026-12-14:

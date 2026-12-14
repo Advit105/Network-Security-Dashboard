@@ -20,7 +20,6 @@ The app has no backend and no relay. Each host below is allowlisted in the `conn
 | stat.ripe.net | ASN, prefix and abuse contact (RIPEstat Data API) | keyless |
 | data.iana.org + 10 RDAP registries | WHOIS (RDAP) and domain age | keyless |
 | api.anthropic.com | Optional AI Assistant | the user's own key |
-| Firebase (while it remains) | Google sign-in + Firestore sync | Google account |
 
 ## ipwho.is
 
@@ -125,14 +124,6 @@ The app has no backend and no relay. Each host below is allowlisted in the `conn
   - It is sent directly to Anthropic with the `anthropic-dangerous-direct-browser-access` header.
 - **Terms:** Anthropic's commercial or consumer terms apply to the key holder: <https://www.anthropic.com/legal> (not verified).
   Usage limits depend on the user's own account.
-
-## Firebase (while Google sync remains)
-
-- **Hosts:** `www.gstatic.com` (SDK 10.12.2), `*.googleapis.com`, `*.firebaseapp.com`, and `www.google.com` (reCAPTCHA v3 for App Check).
-- **Purpose:** Google sign-in and per-user Firestore sync of the blocklist and cases.
-  - This is being retired. Use Settings > Data Management > Export backup.
-- **Terms:** Firebase terms <https://firebase.google.com/terms> (not verified). reCAPTCHA is subject to Google's Privacy Policy and Terms (not verified).
-- **SDK licence:** Apache-2.0, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Outbound links (no requests made)
 

@@ -53,11 +53,8 @@ fonts/             — self-hosted IBM Plex Sans + Mono (SIL OFL 1.1)
 icons/             — PWA icons
 js/                — one script per feature, plus shared helpers
 js/util.js         — shared helpers: escape-by-default html template, setHTML(), RDAP client
-js/backup.js       — JSON backup export/import and the Google sign-in UI
-js/gauth.js        — Google sign-in (Firebase Auth) + Firestore sync (being retired)
-js/firebase-config.js — public Firebase web config
+js/backup.js       — JSON backup export/import
 js/tlds.js         — generated IANA TLD list
-firestore.rules    — per-user Firestore security rules
 serve.py           — dev static server with correct cache headers
 ```
 
@@ -71,20 +68,9 @@ python3 serve.py          # http://localhost:8741
 
 The email/password + MFA backend that used to live in `backend/` has moved, unchanged, to the separate private repository `sentinelx-authd`. This repository is a static site with no backend.
 
-## Google sign-in (being retired)
+## Your data
 
-Signed-in users can still sync their blocklist and cases to their own Google account via Firebase Auth + Firestore. This is being retired:
-
-- Signed-in users see a notice.
-- **Settings > Data Management > Export backup** saves everything to a JSON file. When you are signed in, the backup includes the cloud copy.
-- **Import backup** restores it.
-- A later release removes Google sign-in, along with the Google/Firebase hosts in the CSP.
-
-If you still run your own deployment with sync:
-
-- Your Firebase web config lives in [js/firebase-config.js](js/firebase-config.js). It is public by design.
-- [firestore.rules](firestore.rules) limits each user to their own data.
-- Until a config is filled in, sign-in stays disabled and the app runs in guest mode.
+There are no accounts. Everything stays in this browser. **Settings > Data Management > Export backup** saves your blocklist, cases and history to a JSON file, and **Import backup** restores it (including backups made while Google sync existed).
 
 ### Deploy to GitHub Pages
 
@@ -117,19 +103,19 @@ To enable it, go to **Settings → AI Assistant**, paste an `sk-ant-…` key and
 - **Safe HTML and CSP:** all dynamic markup goes through one escape-by-default `html` tagged template and a single `setHTML()` sink, both in `js/util.js`.
   - `setHTML()` uses one Trusted Types policy (`sentinelx-html`) that only accepts that template's output.
   - The meta CSP has no `unsafe-inline` for scripts or styles, uses an explicit `connect-src` allowlist, and limits `img-src` to `'self' data: blob:`.
-  - Trusted Types enforcement will be switched on once Firebase is gone.
+  - Trusted Types is enforced in the meta CSP.
   - UI actions use delegated listeners and `data-*` attributes instead of inline `onclick`.
   - Details are in [SECURITY.md](SECURITY.md).
 - **Self-hosted fonts:** IBM Plex Sans and Mono ship in `fonts/`, so the app makes no Google Fonts requests.
 - **Accessibility:** dialogs use `role="dialog"` with focus trap and restore. `prefers-reduced-motion` disables animation and page cross-fades.
 - **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) does three things:
   - Syntax-checks every JS file.
-  - Validates the manifest and the Firebase config.
+  - Validates the manifest.
   - Fails the build if an inline event handler sneaks back in.
 
 ## Stack
 
-Vanilla HTML/CSS/JS single-page app (no build step) · self-hosted IBM Plex · Anthropic Claude API (optional AI layer) · Firebase Auth + Firestore (being retired).
+Vanilla HTML/CSS/JS single-page app (no build step) · self-hosted IBM Plex · Anthropic Claude API (optional AI layer).
 
 ## Licence
 

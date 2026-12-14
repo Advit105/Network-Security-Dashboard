@@ -100,7 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const label = el.querySelector('.nav-label')?.textContent?.trim();
     if (label) el.setAttribute('data-tip', label);
   });
-  document.getElementById('account-signin')?.setAttribute('data-tip', 'Sign in to sync');
 });
 
 // ── Theme Management ───────────────────────────────
@@ -119,7 +118,6 @@ function setTheme(theme) {
   localStorage.setItem('nsd_theme', theme);
   if (themeToggle) setHTML(themeToggle, THEME_ICONS[theme] || THEME_ICONS.dark);
   if (settingsTheme) settingsTheme.checked = theme === 'light';
-  window.GAuth?.savePref?.('theme', theme); // sync to signed-in user (no-op as guest)
 }
 
 // Toggling plays a transition first: CRT power-on flicker into dark,
@@ -304,19 +302,23 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 // ── Settings Page Logic ────────────────────────────
 localStorage.removeItem('sentinelx_abuseipdb_key');   // one-time cleanup: AbuseIPDB was removed
+// One-time cleanup: Google sign-in was removed; drop its leftover auth state.
+if (!localStorage.getItem('sentinelx_firebase_wiped')) {
+  try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch {}
+  localStorage.removeItem('sentinelx_retire_dismissed');
+  localStorage.setItem('sentinelx_firebase_wiped', '1');
+}
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('settings-version')?.replaceChildren('2.1.0');
 
-  // Route through clearBlocklist() so server-side entries are removed too when signed in.
   document.getElementById('settings-clear-blocklist')?.addEventListener('click', () => {
     if (typeof clearBlocklist === 'function') clearBlocklist();
   });
 
   document.getElementById('settings-clear-data')?.addEventListener('click', async () => {
     if (!confirm('Are you sure you want to delete all local data? This cannot be undone.')) return;
-    try { await window.GAuth?.signOut?.(); } catch { /* signed out or Firebase unavailable */ }
     try { if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch {}
-    // Firebase's auth persistence. A blocked delete fires neither success nor
+    // Legacy Firebase auth store. A blocked delete fires neither success nor
     // error until other tabs close, so don't wait on it past a short beat.
     try {
       await new Promise((done) => {
@@ -334,7 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── PWA: service worker + install prompt ──────────
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed:', err));
+    navigator.serviceWorker.register(SentinelSWURL()).catch(err => console.warn('SW registration failed:', err));
   });
 }
 

@@ -1,7 +1,6 @@
 // Shared hermetic fixture: every non-localhost request is either fulfilled
 // from a small JSON fixture or aborted. Page errors and console errors fail
-// the test, except the noise caused by the deliberately blocked Firebase /
-// Google hosts (gauth.js is expected to fail to load).
+// the test.
 const base = require('@playwright/test');
 
 const NOW = '2026-12-01T00:00:00.000Z';
@@ -60,8 +59,6 @@ function dnsAnswer(name, type, txt) {
   return { Status: 0, AD: false, Question: [{ name, type: t }], Answer: [{ name: name + '.', type: t, TTL: 300, data }] };
 }
 
-// Hosts whose failure is expected noise (Firebase / Google sign-in).
-const BLOCKED_NOISE = /firebase|gstatic\.com|googleapis\.com|google\.com|firebaseapp|identitytoolkit|securetoken/i;
 
 function respond(url, net) {
   const u = new URL(url);
@@ -113,7 +110,6 @@ function attach(page, problems) {
     if (m.type() !== 'error') return;
     const where = m.location()?.url || '';
     const text = m.text();
-    if (BLOCKED_NOISE.test(where) || BLOCKED_NOISE.test(text)) return;
     if (/Failed to load resource/.test(text) && [...problems.blocked].some((b) => b.startsWith(where) || where.startsWith(b))) return;
     problems.consoleErrors.push(`console: ${text} @ ${where}`);
   });

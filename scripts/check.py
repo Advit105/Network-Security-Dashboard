@@ -68,7 +68,7 @@ for t in tags:
         bad(f'script tag for missing {t}')
 for f in js:
     n = tags.count(f)
-    if f not in ('js/landing.js', 'js/firebase-config.js', 'js/tlds.js') and n != 1:
+    if f not in ('js/landing.js', 'js/tlds.js') and n != 1:
         bad(f'{f} loaded {n} times by app.html')
 order = {t: i for i, t in enumerate(tags)}
 for a, b in [('js/util.js', 'js/toast.js'), ('js/tlds.js', 'js/ioc_extractor.js'), ('js/cases.js', 'js/backup.js')]:

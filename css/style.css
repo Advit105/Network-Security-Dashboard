@@ -1684,41 +1684,7 @@ body, .sidebar, .topbar, .panel, .kpi-card, .map-panel, .threat-feed,
 .cmdk-hint kbd { font-family: var(--f-mono); font-size: 10px; background: none; border: none; padding: 0; color: inherit; }
 @media (max-width: 640px) { .cmdk-hint { display: none; } }
 
-/* ═══════════════════════════════════════════════════
-   AUTH MODAL + ACCOUNT WIDGET (phase 2 — backend sync)
-   ═══════════════════════════════════════════════════ */
-.auth-box { width: 400px; }
-.auth-sub { font-size: 12px; color: var(--text-2); line-height: 1.6; margin: -8px 0 18px; }
-
-/* Google sign-in button — kept white in both themes per Google brand guidance */
-.google-btn {
-    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 11px 14px; border-radius: var(--r-sm);
-    background: #fff; color: #1f1f1f; font-size: 14px; font-weight: 600;
-    border: 1px solid #dadce0; cursor: pointer;
-    transition: box-shadow 0.15s, background 0.15s;
-}
-.google-btn:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-.google-btn svg { flex-shrink: 0; }
-.auth-error {
-    font-size: 12px; color: var(--red-ink);
-    background: var(--red-bg); border: 1px solid rgba(250,77,86,0.25);
-    border-radius: var(--r-sm); padding: 8px 11px; margin-top: 12px; line-height: 1.5;
-}
-
-/* Sidebar account widget — rail form: avatar + status dot + sign-out */
-.account-widget { padding: 0; width: 100%; display: flex; }
-.account-signin {
-    display: flex; align-items: center; gap: 9px; justify-content: flex-start;
-    width: 100%; height: 38px; padding: 0 10px; border-radius: var(--r-sm); cursor: pointer;
-    color: var(--cyan-ink);
-    background: var(--cyan-bg); border: 1px solid rgba(69,137,255,0.20);
-    transition: all 0.18s;
-}
-.account-signin span { display: block; font-size: 12.5px; font-weight: 500; }
-.account-signin:hover { background: rgba(69,137,255,0.16); border-color: rgba(69,137,255,0.35); }
-
-/* PWA install button — subtler than sign-in, sits just above it */
+/* PWA install button */
 .install-btn {
     display: flex; align-items: center; gap: 9px; justify-content: flex-start;
     width: 100%; height: 34px; padding: 0 10px; margin-bottom: 8px;
@@ -1728,28 +1694,6 @@ body, .sidebar, .topbar, .panel, .kpi-card, .map-panel, .threat-feed,
 }
 .install-btn span { font-size: 12px; font-weight: 500; }
 .install-btn:hover { color: var(--text-1); border-color: var(--text-3); background: var(--bg-card-2); }
-.account-info {
-    flex-direction: row; align-items: center; gap: 9px;
-    width: 100%; padding: 4px 6px;
-}
-.account-avatar {
-    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--f-display); font-weight: 700; font-size: 13px; color: #fff;
-    background: #0f62fe;
-}
-.account-meta { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
-.account-email { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-1); max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.account-status { font-size: 10px; color: var(--green-ink); display: flex; align-items: center; gap: 5px; }
-.account-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
-.account-status.offline::before { background: var(--amber); }
-.account-signout {
-    flex-shrink: 0; background: none; border: none; cursor: pointer;
-    color: var(--text-3); padding: 5px; border-radius: var(--r-sm); transition: all 0.18s;
-    display: flex; align-items: center;
-}
-.account-signout:hover { color: var(--red-ink); background: var(--red-bg); }
-
 /* ── [ bracketed micro-labels ] — editorial section markers ── */
 .kpi-label, .input-label, .ip-detail-label, .pw-stat-label,
 .exposure-label, .cve-detail-label {
@@ -2257,12 +2201,8 @@ td.mono.typo-ip { font-size: 11px; }
 .ai-key-ok { color: var(--green); }
 .ai-key-none { color: var(--text-3); }
 
-/* ── Backup / cloud-sync retirement ── */
-.cloud-retire[hidden], .cloud-panel [hidden] { display: none !important; } /* .panel-btn sets display, so [hidden] needs help */
-.cloud-retire { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0; padding: 10px 32px; background: var(--amber-bg); border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--text-1); }
-.cloud-retire-text { flex: 1; min-width: 220px; }
+/* ── Backup ── */
 .cloud-file-input { display: none; }
-.auth-retire-note { font-size: 11.5px; color: var(--text-3); line-height: 1.5; margin-top: 14px; }
 
 /* ── analysis-landing (Phase 0a) */
 /* log_parser.js */

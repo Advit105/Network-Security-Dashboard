@@ -1,16 +1,10 @@
-// Spike: enforce Trusted Types on app.html (Firebase hosts blocked by the
-// shared fixture) and record every violation while the main renders run.
+// app.html's meta CSP enforces Trusted Types; record every violation while
+// the main renders run.
 const { test, expect, PAGES, go } = require('./fixtures');
 
 const TT = "; require-trusted-types-for 'script'; trusted-types sentinelx-html";
 
-test('no Trusted Types violations with TT enforced', async ({ page, context, problems }) => {
-  await context.route(/\/app\.html(\?|#|$)/, async (route) => {
-    const res = await route.fetch();
-    const body = (await res.text()).replace(/(http-equiv="Content-Security-Policy"\s+content="[^"]*)"/, `$1${TT}"`);
-    expect(body).toContain(TT);
-    await route.fulfill({ response: res, body });
-  });
+test('no Trusted Types violations with TT enforced', async ({ page, problems }) => {
   const violations = [];
   await page.exposeFunction('__ttReport', (v) => violations.push(v));
   await page.addInitScript(() => {
@@ -20,6 +14,7 @@ test('no Trusted Types violations with TT enforced', async ({ page, context, pro
   });
 
   await page.goto('/app.html');
+  expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toContain(TT.slice(2));
   await expect(page.locator('#page-dashboard')).toHaveClass(/\bactive\b/);
   expect(await page.evaluate(() => typeof trustedTypes !== 'undefined')).toBe(true);
   for (const p of PAGES) await go(page, p);

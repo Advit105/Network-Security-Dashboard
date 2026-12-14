@@ -3,7 +3,7 @@ const STORAGE_KEY = 'sentinelx_blocklist';
 
 // ── Load / Save ────────────────────────────────────
 // Severity is interpolated into class names by every renderer, and it can
-// arrive from localStorage or Firestore, so it is clamped to the known enum
+// arrive from localStorage or an imported backup, so it is clamped to the known enum
 // here, where all readers pass through.
 const SEVERITIES = ['danger', 'warn', 'info'];
 const SEV_LABEL = { danger: 'Critical', warn: 'Warning', info: 'Info' };
@@ -30,12 +30,6 @@ function refreshBlocklistViews() {
     window.refreshWorldMap?.();
 }
 
-// Active remote store: Google (Firestore) when signed in, else null =
-// guest, save to localStorage only.
-function remoteStore() {
-    return window.GAuth?.isSignedIn() ? window.GAuth.store : null;
-}
-const loggedIn = () => !!remoteStore();
 const notify = (msg, kind) => (typeof showToast === 'function' ? showToast(msg, kind) : null);
 
 // IPv4 or (rough) IPv6 — junk must be rejected here or it pollutes the
@@ -80,13 +74,10 @@ function blockRefusal(ip) {
 const withLock = (fn) => (navigator.locks ? navigator.locks.request('sentinelx-blocklist', fn) : fn());
 
 // ── Add Entry ──────────────────────────────────────
-// When signed in, Firestore is source of truth (per-user, synced); the entry it
-// returns (with a real id) is mirrored into localStorage so the map/KPIs — which
-// read localStorage — keep working unchanged. Offline/guest → localStorage only.
 function addToBlocklist(ip, reason = '', severity = 'danger') {
     return withLock(() => addToBlocklistUnlocked(ip, reason, severity));
 }
-async function addToBlocklistUnlocked(ip, reason, severity) {
+function addToBlocklistUnlocked(ip, reason, severity) {
     if (!ip) return;
     ip = String(ip).trim();
     if (!isValidBlockIP(ip)) {
@@ -104,71 +95,26 @@ async function addToBlocklistUnlocked(ip, reason, severity) {
         notify(`${ip} is already in the blocklist`, 'warn');
         return;
     }
-
-    const reasonText = reason || 'Manually blocked';
-
-    const remote = remoteStore();
-    if (remote) {
-        try {
-            const entry = await remote.addBlocklist(ip, reasonText, severity);
-            list.unshift({ id: entry.id, ip: entry.ip, reason: entry.reason, severity: entry.severity, added: entry.created_at });
-            saveBlocklist(list);
-            refreshBlocklistViews();
-            return;
-        } catch {
-            notify('Sync unreachable — saved to this device only', 'warn');
-            // fall through to local save
-        }
-    }
-
-    list.unshift({ ip, reason: reasonText, severity, added: new Date().toISOString() });
+    list.unshift({ ip, reason: reason || 'Manually blocked', severity, added: new Date().toISOString() });
     saveBlocklist(list);
     refreshBlocklistViews();
 }
 
 // ── Remove Entry ───────────────────────────────────
-function removeFromBlocklist(ip) { return withLock(() => removeUnlocked(ip)); }
-async function removeUnlocked(ip) {
-    const list = loadBlocklist();
-    const entry = list.find(e => e.ip === ip);
-
-    const remote = remoteStore();
-    if (remote && entry && entry.id) {
-        try { await remote.removeBlocklist(entry.id); }
-        catch { notify('Sync unreachable — removed on this device only', 'warn'); }
-    }
-
-    saveBlocklist(list.filter(e => e.ip !== ip));
-    refreshBlocklistViews();
+function removeFromBlocklist(ip) {
+    return withLock(() => {
+        saveBlocklist(loadBlocklist().filter(e => e.ip !== ip));
+        refreshBlocklistViews();
+    });
 }
 
 // ── Clear All ──────────────────────────────────────
 async function clearBlocklist() {
     if (!confirm('Remove all blocked IPs?')) return;
-
-    await withLock(async () => {
-        // Keep entries whose remote delete failed, or the next sync resurrects them
-        // while this device shows an empty list.
-        const remote = remoteStore();
-        const kept = [];
-        for (const e of loadBlocklist()) {
-            if (remote && e.id) {
-                try { await remote.removeBlocklist(e.id); } catch { kept.push(e); }
-            }
-        }
-        saveBlocklist(kept);
-        if (kept.length) notify(`${kept.length} entr${kept.length === 1 ? 'y' : 'ies'} could not be removed from sync and were kept`, 'warn');
+    await withLock(() => {
+        saveBlocklist([]);
         refreshBlocklistViews();
     });
-}
-
-// ── Replace the local mirror with the synced list (called by gauth.js) ──
-function setBlocklistFromServer(serverList) {
-    const mapped = (serverList || []).map(e => ({
-        id: e.id, ip: e.ip, reason: e.reason, severity: e.severity, added: e.created_at,
-    }));
-    saveBlocklist(mapped);
-    refreshBlocklistViews();
 }
 
 // ── Format Date ────────────────────────────────────
