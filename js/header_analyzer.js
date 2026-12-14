@@ -58,18 +58,32 @@
     return hop;
   }
 
-  // Authentication-Results: pull result + key domain for each method
+  // Authentication-Results: only the TOPMOST header is trusted — it was
+  // added by the receiving server (first trusted hop). Lower ones can be
+  // forged by the sender. Each DKIM signature is evaluated on its own.
   function parseAuth(headers) {
-    const blob = getAll(headers, 'Authentication-Results').join(' ; ') + ' ' + (get(headers, 'Received-SPF') || '');
-    const grab = (re) => blob.match(re)?.[1]?.toLowerCase() || null;
+    const all = getAll(headers, 'Authentication-Results');
+    const top = all[0] || '';
+    const authserv = top.split(';')[0].trim().split(/\s+/)[0]?.toLowerCase() || null;
+    const grab = (src, re) => src.match(re)?.[1]?.toLowerCase() || null;
+    // Split into per-method clauses so a signature's header.d stays with its own result.
+    const clauses = top.split(';').map((c) => c.trim());
+    const dkims = clauses.filter((c) => /^dkim=/i.test(c))
+      .map((c) => ({ result: grab(c, /^dkim=(\w+)/i), d: grab(c, /header\.d=([\w.-]+)/i) }));
+    const spfClause = clauses.find((c) => /^spf=/i.test(c)) || '';
+    const dmarcClause = clauses.find((c) => /^dmarc=/i.test(c)) || '';
+    // Received-SPF is a lower-trust fallback, used only when the top A-R has no spf=.
+    const rspf = get(headers, 'Received-SPF') || '';
     return {
-      present: /spf=|dkim=|dmarc=/i.test(blob),
-      spf:   grab(/\bspf=(\w+)/i),
-      spfDomain: grab(/smtp\.mailfrom=(?:[\w.+-]+@)?([\w.-]+)/i),
-      dkim:  grab(/\bdkim=(\w+)/i),
-      dkimDomain: grab(/header\.d=([\w.-]+)/i),
-      dmarc: grab(/\bdmarc=(\w+)/i),
-      dmarcPolicy: grab(/\bp=(\w+)/i),
+      present: /spf=|dkim=|dmarc=/i.test(top),
+      authserv,
+      ignored: Math.max(0, all.length - 1),
+      spf: grab(spfClause, /^spf=(\w+)/i) || grab(rspf, /^(\w+)/),
+      spfFromReceived: !spfClause && !!rspf,
+      spfDomain: grab(spfClause || rspf, /(?:smtp\.)?mailfrom=(?:[\w.+-]+@)?([\w.-]+)/i),
+      dkims,
+      dmarc: grab(dmarcClause, /^dmarc=(\w+)/i),
+      dmarcPolicy: grab(dmarcClause, /\bp=(\w+)/i),
     };
   }
 
@@ -96,11 +110,21 @@
       f('danger', `Reply-To (${domainOf(replyAddr)}) differs from From (${fromDom}) — replies go somewhere else. Classic phishing pattern.`);
     if (auth.spf && ['fail', 'softfail', 'permerror'].includes(auth.spf))
       f('danger', `SPF ${auth.spf} — the sending server was not authorized for ${auth.spfDomain || 'the envelope domain'}.`);
-    if (auth.dkim === 'fail') f('danger', 'DKIM signature failed verification — content altered or signature forged.');
+    const dkimPass = auth.dkims.filter((k) => k.result === 'pass');
+    const dkimAlignedPass = dkimPass.find((k) => fromDom && aligned(k.d, fromDom));
+    // Mail often carries several signatures; one aligned pass is enough.
+    auth.dkim = dkimAlignedPass || dkimPass.length ? 'pass' : auth.dkims[0]?.result || null;
+    auth.dkimDomain = (dkimAlignedPass || dkimPass[0] || auth.dkims[0])?.d || null;
+    if (auth.dkims.length && !dkimPass.length && auth.dkims.some((k) => k.result === 'fail'))
+      f('danger', 'DKIM signature failed verification — content altered or signature forged.');
+    if (auth.ignored)
+      f('info', `Trusted only the topmost Authentication-Results (from ${auth.authserv || 'the receiving server'}); ignored ${auth.ignored} lower one(s), which a sender can forge.`);
+    if (auth.spfFromReceived)
+      f('info', 'SPF verdict taken from Received-SPF (lower trust than Authentication-Results).');
     if (auth.dmarc === 'fail') f('danger', 'DMARC failed — the From: domain\'s policy rejects this message\'s authentication.');
     if (auth.present && !auth.dmarc) f('warn', 'No DMARC evaluation recorded.');
     if (!auth.present) f('warn', 'No Authentication-Results header — this copy carries no SPF/DKIM/DMARC verdict (common when pasting from a sent/internal copy).');
-    if (auth.dkim === 'pass' && auth.dkimDomain && fromDom && !aligned(auth.dkimDomain, fromDom))
+    if (auth.dkim === 'pass' && !dkimAlignedPass && auth.dkimDomain && fromDom)
       f('warn', `DKIM passes but signs for ${auth.dkimDomain}, not the From: domain ${fromDom} — unaligned signature (bulk sender or spoof).`);
     if (auth.spf === 'pass' && auth.spfDomain && fromDom && !aligned(auth.spfDomain, fromDom))
       f('warn', `SPF passes for ${auth.spfDomain}, but From: claims ${fromDom} — envelope/header mismatch.`);

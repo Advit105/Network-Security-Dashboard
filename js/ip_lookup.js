@@ -87,11 +87,15 @@ async function lookupIP(ip) {
             }
         };
 
+        // Watching is not blocking: its own store, never exported as a DROP rule.
         document.getElementById('watch-ip-btn').onclick = () => {
-            if (typeof addToBlocklist === 'function') {
-                addToBlocklist(data.query, `Under watch — ${data.city}, ${data.country}`, 'warn');
-                navigateTo('blocklist');
-            }
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem('sentinelx_watchlist')) || []; } catch {}
+            if (!Array.isArray(list)) list = [];
+            if (list.some(e => e.ip === data.query)) return showToast(`${data.query} is already on the watchlist`, 'info');
+            list.unshift({ ip: data.query, note: [data.city, data.country].filter(Boolean).join(', '), added: new Date().toISOString() });
+            localStorage.setItem('sentinelx_watchlist', JSON.stringify(list.slice(0, 1000)));
+            showToast(`Watching ${data.query} — not added to the blocklist`, 'success');
         };
 
         document.getElementById('copy-report-btn').onclick = () => {

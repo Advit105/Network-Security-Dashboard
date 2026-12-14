@@ -267,7 +267,12 @@
     const idbs = await Promise.all(pivotIPs.map(internetdb));
     const resolvedVulns = idbs.reduce((n, d) => n + (d?.vulns?.length || 0), 0);
     const signals = domainSignals(ageDays, mx, txt, resolvedVulns);
-    const v = verdictFrom(signals);
+    let v = verdictFrom(signals);
+    // dns.google Status 3 = NXDOMAIN: no records is not evidence of safety.
+    if (a?.Status === 3) {
+      signals.unshift({ w: 0, text: 'NXDOMAIN — the name does not exist in DNS' });
+      v = { label: 'NXDOMAIN (does not resolve)', cls: 'warn', score: v.score };
+    }
     const exposure = (i) => idbs[i] && !idbs[i].__notFound ? `${(idbs[i].ports || []).length} ports · ${(idbs[i].vulns || []).length} CVEs` : 'no known exposure';
     const nsList = (ns?.Answer || []).slice(0, 4);
     lastEvidence = { kind: 'domain', value: domain, text: [

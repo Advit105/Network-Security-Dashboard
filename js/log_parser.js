@@ -1,15 +1,22 @@
 // ── Log Patterns ───────────────────────────────────
 const PATTERNS = [
     {
+        type: 'Root Login Accepted',
+        attack: ['T1078.003', 'Valid Accounts: Local Accounts'],
+        severity: 'danger',
+        regex: /accepted (password|publickey|keyboard-interactive\S*) for root\b/i,
+        desc: ip => `Successful root login${ip ? ' from ' + ip : ''} — verify this was authorised`,
+    },
+    {
         type: 'Brute Force',
-        attack: ['T1110', 'Brute Force'],
+        attack: ['T1110.001', 'Brute Force: Password Guessing'],
         severity: 'danger',
         regex: /failed password|authentication failure|invalid password|too many failures/i,
         desc: ip => `Failed login attempt${ip ? ' from ' + ip : ''} — possible brute force attack`,
     },
     {
         type: 'Invalid User',
-        attack: ['T1110', 'Brute Force — user guessing'],
+        attack: ['T1110.003', 'Brute Force: Password Spraying'],
         severity: 'danger',
         regex: /invalid user|unknown user|no such user/i,
         desc: ip => `Invalid username attempted${ip ? ' from ' + ip : ''}`,
@@ -29,7 +36,7 @@ const PATTERNS = [
     },
     {
         type: 'Root Login',
-        attack: ['T1078', 'Valid Accounts'],
+        attack: ['T1078.003', 'Valid Accounts: Local Accounts'],
         severity: 'danger',
         regex: /root.*login|login.*root|su.*root/i,
         desc: ip => `Root login attempt detected${ip ? ' from ' + ip : ''}`,
@@ -42,7 +49,6 @@ const PATTERNS = [
     },
     {
         type: 'Malware / Suspicious Process',
-        attack: ['TA0002', 'Execution (tactic)'],
         severity: 'danger',
         regex: /malware|trojan|virus|backdoor|rootkit|exploit|payload/i,
         desc: ip => `Malware or suspicious activity detected`,
@@ -248,12 +254,14 @@ function blockActor(ip, pattern, severity) {
 function blockAllActors() {
     if (!currentActors.length) return;
     const blocked = new Set((typeof loadBlocklist === 'function' ? loadBlocklist() : []).map(e => e.ip));
-    let added = 0;
-    currentActors.forEach(a => {
-        if (blocked.has(a.ip)) return;
-        blockActor(a.ip, a.topPattern, a.worst);
-        added++;
-    });
+    const toAdd = currentActors.filter(a => !blocked.has(a.ip) && !(typeof blockRefusal === 'function' && blockRefusal(a.ip)));
+    // Confirm with the exact diff before writing firewall-bound entries.
+    if (toAdd.length && !confirm(`Add ${toAdd.length} IP${toAdd.length === 1 ? '' : 's'} to the blocklist?\n\n` +
+        toAdd.slice(0, 25).map(a => `+ ${a.ip}  (${a.topPattern})`).join('\n') +
+        (toAdd.length > 25 ? `\n… and ${toAdd.length - 25} more` : '') +
+        '\n\nProtected ranges (private, loopback, resolvers) are skipped.')) return;
+    toAdd.forEach(a => blockActor(a.ip, a.topPattern, a.worst));
+    const added = toAdd.length;
     if (typeof showToast === 'function') {
         showToast(added ? `Blocked ${added} IP${added === 1 ? '' : 's'} — see Top Threat Origins` : 'All actors already blocked', added ? 'success' : 'info');
     }
@@ -349,5 +357,8 @@ if (typeof window === 'undefined' && typeof require !== 'undefined' && require.m
     assert.ok(!out.includes('<img') && !out.includes('<b>'), 'actor rows escape ip and pattern');
     assert.ok(out.includes('data-ip="6.6.6.6&quot;&gt;&lt;img'), 'attribute value stays quoted');
     assert.ok(String(actorRowsHtml([{ ip: '1.2.3.4', hits: 1, worst: 'warn', topPattern: 'x' }], new Set(['1.2.3.4']))).includes('Blocked'));
+    assert.strictEqual(analyzeLogs('sshd[1]: Accepted password for root from 5.5.5.5 port 22')[0].type, 'Root Login Accepted');
+    assert.strictEqual(analyzeLogs('sshd[1]: Accepted password for alice from 5.5.5.5 port 22')[0].type, 'Successful Login');
+    assert.ok(!PATTERNS.some(p => p.attack && p.attack[0].startsWith('TA')), 'no tactic IDs shown as techniques');
     console.log('log_parser.js self-check ok');
 }

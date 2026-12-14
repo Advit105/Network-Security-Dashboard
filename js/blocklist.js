@@ -39,21 +39,63 @@ const loggedIn = () => !!remoteStore();
 const notify = (msg, kind) => (typeof showToast === 'function' ? showToast(msg, kind) : null);
 
 // IPv4 or (rough) IPv6 — junk must be rejected here or it pollutes the
-// list and map.
+// list and map. Syntax only; see blockRefusal for ranges that must never be blocked.
 function isValidBlockIP(ip) {
     if (/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip)) return true;
     return ip.includes(':') && /^(?:[0-9a-f]{0,4}:){1,7}[0-9a-f]{0,4}$/i.test(ip);
 }
 
+// Ranges an export must never DROP: your own network, loopback, CGNAT,
+// documentation, multicast and reserved space. [base, prefix, label]
+const PROTECTED_V4 = [
+    ['0.0.0.0', 8, 'unspecified / "this network"'], ['10.0.0.0', 8, 'private (RFC 1918)'],
+    ['100.64.0.0', 10, 'carrier-grade NAT'], ['127.0.0.0', 8, 'loopback'],
+    ['169.254.0.0', 16, 'link-local'], ['172.16.0.0', 12, 'private (RFC 1918)'],
+    ['192.0.0.0', 24, 'IETF protocol assignments'], ['192.0.2.0', 24, 'documentation'],
+    ['192.168.0.0', 16, 'private (RFC 1918)'], ['198.18.0.0', 15, 'benchmarking'],
+    ['198.51.100.0', 24, 'documentation'], ['203.0.113.0', 24, 'documentation'],
+    ['224.0.0.0', 4, 'multicast'], ['240.0.0.0', 4, 'reserved'],
+];
+// Public resolvers: blocking one silently breaks DNS for the whole host.
+const PROTECTED_HOSTS = { '1.1.1.1': 'Cloudflare DNS', '1.0.0.1': 'Cloudflare DNS', '8.8.8.8': 'Google DNS', '8.8.4.4': 'Google DNS', '9.9.9.9': 'Quad9 DNS', '208.67.222.222': 'OpenDNS', '208.67.220.220': 'OpenDNS' };
+const v4int = (ip) => ip.split('.').reduce((n, o) => n * 256 + Number(o), 0);
+function blockRefusal(ip) {
+    if (PROTECTED_HOSTS[ip]) return `${ip} is a public resolver (${PROTECTED_HOSTS[ip]})`;
+    if (ip.includes(':')) {
+        const l = ip.toLowerCase();
+        if (l === '::' || l === '::1') return `${ip} is loopback/unspecified`;
+        if (/^(fe[89ab]|fc|fd|ff)/.test(l)) return `${ip} is link-local, private or multicast`;
+        if (l.startsWith('2001:db8')) return `${ip} is documentation space`;
+        return null;
+    }
+    const n = v4int(ip);
+    for (const [base, bits, label] of PROTECTED_V4) {
+        const size = 2 ** (32 - bits);
+        if (Math.floor(n / size) === Math.floor(v4int(base) / size)) return `${ip} is ${label} (${base}/${bits})`;
+    }
+    return null;
+}
+
+// Serialise read-modify-write so concurrent adds (Block all) don't lose updates.
+const withLock = (fn) => (navigator.locks ? navigator.locks.request('sentinelx-blocklist', fn) : fn());
+
 // ── Add Entry ──────────────────────────────────────
 // When signed in, Firestore is source of truth (per-user, synced); the entry it
 // returns (with a real id) is mirrored into localStorage so the map/KPIs — which
 // read localStorage — keep working unchanged. Offline/guest → localStorage only.
-async function addToBlocklist(ip, reason = '', severity = 'danger') {
+function addToBlocklist(ip, reason = '', severity = 'danger') {
+    return withLock(() => addToBlocklistUnlocked(ip, reason, severity));
+}
+async function addToBlocklistUnlocked(ip, reason, severity) {
     if (!ip) return;
     ip = String(ip).trim();
     if (!isValidBlockIP(ip)) {
         notify(`"${ip.slice(0, 40)}" is not a valid IP address`, 'danger');
+        return;
+    }
+    const refusal = blockRefusal(ip);
+    if (refusal) {
+        notify(`Not blocked: ${refusal}`, 'warn');
         return;
     }
 
@@ -85,7 +127,8 @@ async function addToBlocklist(ip, reason = '', severity = 'danger') {
 }
 
 // ── Remove Entry ───────────────────────────────────
-async function removeFromBlocklist(ip) {
+function removeFromBlocklist(ip) { return withLock(() => removeUnlocked(ip)); }
+async function removeUnlocked(ip) {
     const list = loadBlocklist();
     const entry = list.find(e => e.ip === ip);
 
@@ -103,15 +146,20 @@ async function removeFromBlocklist(ip) {
 async function clearBlocklist() {
     if (!confirm('Remove all blocked IPs?')) return;
 
-    const remote = remoteStore();
-    if (remote) {
+    await withLock(async () => {
+        // Keep entries whose remote delete failed, or the next sync resurrects them
+        // while this device shows an empty list.
+        const remote = remoteStore();
+        const kept = [];
         for (const e of loadBlocklist()) {
-            if (e.id) { try { await remote.removeBlocklist(e.id); } catch {} }
+            if (remote && e.id) {
+                try { await remote.removeBlocklist(e.id); } catch { kept.push(e); }
+            }
         }
-    }
-
-    saveBlocklist([]);
-    refreshBlocklistViews();
+        saveBlocklist(kept);
+        if (kept.length) notify(`${kept.length} entr${kept.length === 1 ? 'y' : 'ies'} could not be removed from sync and were kept`, 'warn');
+        refreshBlocklistViews();
+    });
 }
 
 // ── Replace the local mirror with the synced list (called by gauth.js) ──
@@ -259,16 +307,22 @@ function blocklistToFormat(list, fmt) {
         case 'plain':                                   // bare IPs, one per line
             return list.map(e => e.ip).join('\n') + '\n';
         case 'csv': {
-            const q = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+            // Leading = + - @ (or tab/CR) makes spreadsheets run the cell as a formula.
+            const q = (s) => `"${String(s ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
             return 'ip,severity,reason,added\n' +
                 list.map(e => [e.ip, e.severity, e.reason, e.added].map(q).join(',')).join('\n') + '\n';
         }
         case 'iptables':                                // Linux netfilter drop rules (v4 + v6)
-            return list.map(e => `${isV6(e.ip) ? 'ip6tables' : 'iptables'} -A INPUT -s ${e.ip} -j DROP`).join('\n') + '\n';
+            // -I inserts ahead of any existing ACCEPT rules; -A would land after them and never match.
+            return list.map(e => `${isV6(e.ip) ? 'ip6tables' : 'iptables'} -I INPUT -s ${e.ip} -j DROP`).join('\n') + '\n';
         case 'pf':                                      // BSD/macOS pf table
             return `table <sentinelx> persist { ${list.map(e => e.ip).join(', ')} }\nblock drop in quick from <sentinelx> to any\n`;
         case 'cisco':                                   // Cisco extended ACL entries
-            return list.map(e => `deny ip host ${e.ip} any`).join('\n') + '\n';
+            // Named ACL ending in permit-any: an ACL without it denies ALL traffic once applied.
+            // (IPv6 entries need an ipv6 access-list; they are left out here.)
+            return 'ip access-list extended SENTINELX-BLOCK\n' +
+                list.filter(e => !isV6(e.ip)).map(e => ` deny ip host ${e.ip} any`).join('\n') +
+                '\n permit ip any any\n';
         case 'stix': {                                  // STIX 2.1 bundle of indicators
             const objects = list.map(e => ({
                 type: 'indicator', spec_version: '2.1',

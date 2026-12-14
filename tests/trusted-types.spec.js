@@ -58,10 +58,10 @@ test('no Trusted Types violations with TT enforced', async ({ page, context, pro
   await expect(page.locator('#whois-registrar')).toContainText('Example Registrar');
 
   await go(page, 'blocklist');
-  await page.locator('#block-ip-input').fill('203.0.113.77');
+  await page.locator('#block-ip-input').fill('45.33.32.156');
   await page.locator('#block-reason-input').fill('tt spike');
   await page.locator('#add-block-btn').click();
-  await expect(page.locator('#blocklist-tbody')).toContainText('203.0.113.77');
+  await expect(page.locator('#blocklist-tbody')).toContainText('45.33.32.156');
 
   for (const v of violations) console.log(`TT violation: ${v.directive} blocked=${v.blocked} at ${v.source} sample=${v.sample}`);
   expect(violations).toEqual([]);

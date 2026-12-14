@@ -53,6 +53,7 @@ function setup() {
     const metrics = vuln.cve?.metrics;
     if (!metrics) return null;
 
+    if (metrics.cvssMetricV40?.length > 0) return metrics.cvssMetricV40[0].cvssData?.baseScore;
     if (metrics.cvssMetricV31?.length > 0) return metrics.cvssMetricV31[0].cvssData?.baseScore;
     if (metrics.cvssMetricV30?.length > 0) return metrics.cvssMetricV30[0].cvssData?.baseScore;
     if (metrics.cvssMetricV2?.length > 0)  return metrics.cvssMetricV2[0].cvssData?.baseScore;
@@ -62,6 +63,7 @@ function setup() {
   function extractVector(vuln) {
     const metrics = vuln.cve?.metrics;
     if (!metrics) return '';
+    if (metrics.cvssMetricV40?.length > 0) return metrics.cvssMetricV40[0].cvssData?.vectorString || '';
     if (metrics.cvssMetricV31?.length > 0) return metrics.cvssMetricV31[0].cvssData?.vectorString || '';
     if (metrics.cvssMetricV30?.length > 0) return metrics.cvssMetricV30[0].cvssData?.vectorString || '';
     return '';
@@ -84,12 +86,16 @@ function setup() {
       const pubStart = weekAgo.toISOString().split('.')[0] + '.000';
       const pubEnd   = now.toISOString().split('.')[0] + '.000';
 
-      const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStart}&pubEndDate=${pubEnd}&resultsPerPage=20`;
-
-      const res = await fetch(url);
+      const base = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStart}&pubEndDate=${pubEnd}`;
+      // NVD pages oldest-first, so read the total, then fetch the last page (the newest 20).
+      const head = await fetch(`${base}&resultsPerPage=1`);
+      if (!head.ok) throw new Error(`NVD API returned ${head.status}`);
+      const total = (await head.json()).totalResults || 0;
+      const res = await fetch(`${base}&resultsPerPage=20&startIndex=${Math.max(0, total - 20)}`);
       if (!res.ok) throw new Error(`NVD API returned ${res.status}`);
 
       const data = await res.json();
+      data.vulnerabilities = (data.vulnerabilities || []).reverse();   // newest first
       window.__cveTotal = data.totalResults ?? null;   // full weekly count for the facts ticker
       allCves = (data.vulnerabilities || []).map(v => {
         const cve = v.cve;

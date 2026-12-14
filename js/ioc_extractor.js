@@ -16,9 +16,9 @@
   // Refang: turn safe-shared IOCs back into real ones before matching
   function refang(t) {
     return t
-      .replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)|\s+dot\s+/gi, '.')
+      .replace(/\[\.\]|\(\.\)|\{\.\}|\[dot\]|\(dot\)/gi, '.')
       .replace(/\[:\]|\[colon\]/gi, ':')
-      .replace(/\[at\]|\(at\)|\s+at\s+/gi, '@')
+      .replace(/\[at\]|\(at\)/gi, '@')
       .replace(/\[\/\]/g, '/')
       .replace(/h(?:xx|XX|x|\[x\])p(s?)/gi, 'http$1')
       .replace(/\[\.]/g, '.');
@@ -31,6 +31,16 @@
       .replace(/\./g, '[.]')
       .replace(/@/g, '[at]')
       .replace(/:\/\//g, '[://]');
+  }
+
+  // IANA root-zone check (js/tlds.js) so invoice.pdf.exe stops being a domain.
+  // ponytail: ccTLDs that double as script extensions (setup.py) are dropped by a
+  // short denylist; swap for a Public Suffix List lib if false negatives matter.
+  const FILE_EXT_TLDS = new Set(['py', 'sh', 'pl', 'rs', 'md', 'ps', 'cs']);
+  function isRealTLD(d) {
+    const tld = d.slice(d.lastIndexOf('.') + 1);
+    const set = (typeof window !== 'undefined' ? window : globalThis).SentinelTLDs;
+    return !FILE_EXT_TLDS.has(tld) && (!set || set.has(tld));
   }
 
   const RE = {
@@ -69,7 +79,7 @@
     const isIP = /^(?:\d{1,3}\.){3}\d{1,3}$/;
     const domains = uniq((masked.match(RE.domain) || [])
       .map(s => s.toLowerCase())
-      .filter(d => !isIP.test(d) && d.includes('.')));
+      .filter(d => !isIP.test(d) && d.includes('.') && isRealTLD(d)));
 
     return { urls, domains, ipv4, emails, md5, sha1, sha256, cves };
   }
